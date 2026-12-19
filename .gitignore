@@ -1,0 +1,19 @@
+# Anexos privados
+/anexos/
+/anexos_privados/
+
+# Registros de IA sin anonimizar
+/ia/privado/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Archivos locales
+.env
+.env.*
+.vscode/
+.idea/
