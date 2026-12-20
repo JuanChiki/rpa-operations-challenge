@@ -53,6 +53,24 @@ ETIQUETAS_PERSONALES = frozenset({
     "telefono", "teléfono", "correo", "email", "direccion", "dirección"})
 ETIQUETAS_IMPORTE = frozenset({"valor", "monto"})
 MAX_LINEAS_PACIENTES = 200  # máximo de líneas enmascaradas que se muestran
+# F5: clasificación de memoria (0-84 NORMAL, 85-94 ADVERTENCIA, 95-100 CRITICO).
+UMBRAL_MEMORIA_ADVERTENCIA = 85
+UMBRAL_MEMORIA_CRITICO = 95
+# Formato admitido (anexo A): las mediciones las emite "host-monitor" y el OOM
+# lo registra "kernel" con nivel ERROR. Otros componentes no se interpretan.
+COMPONENTE_MEMORIA = "host-monitor"
+COMPONENTE_OOM = "kernel"
+NIVEL_OOM = "ERROR"
+MAX_MEDICIONES_MOSTRADAS = 50
+# Formatos reales del anexo A (se comparan siempre al INICIO del mensaje):
+#   "Uso de memoria en <host>: 91% (14.6 GB / 16 GB)"
+#   "Out of memory: Killed process <pid> (<nombre>) total-vm:..."
+PATRON_MEMORIA_MARCA = re.compile(r"^\s*uso de memoria\b", re.IGNORECASE)
+PATRON_MEMORIA_PCT = re.compile(
+    # (?=\s|$): tras el "%" debe haber un espacio o el fin del mensaje, para no
+    # aceptar "95%%" ni "95%abc" como si fueran "95%".
+    r"^\s*uso de memoria\b[^:]*:\s*(?P<pct>\d{1,3})\s*%(?=\s|$)", re.IGNORECASE)
+PATRON_OOM = re.compile(r"^\s*out of memory\s*:\s*killed process\b", re.IGNORECASE)
 COMPONENTE_SEGURO = re.compile(r"[A-Za-z0-9_.\-]{1,40}")
 VALORES_YA_ENMASCARADOS = {"REDACTADO", "ENMASCARADO"}
 
@@ -175,6 +193,9 @@ class EventoLog:
     sensibles: tuple = ()    # ((etiqueta, ya_enmascarado), ...) en orden
     marca_tiempo: str = ""   # "AAAA-MM-DD HH:MM:SS": solo dígitos (regex)
     zona: str = ""           # solo letras mayúsculas (regex)
+    memoria_pct: Optional[int] = None   # porcentaje de memoria válido (0-100)
+    memoria_invalida: bool = False      # había medición, pero no interpretable
+    es_oom: bool = False                # evento explícito de agotamiento de memoria
 
 
 @dataclass(frozen=True)
@@ -198,6 +219,31 @@ class AnotacionRepeticion:
     errores_explicitos_en_ventana: Optional[int]  # None = no determinable
 
 
+@dataclass(frozen=True)
+class MedicionMemoria:
+    momento_utc: datetime
+    porcentaje: int
+    clasificacion: str
+    linea: int
+
+
+@dataclass
+class ResultadoMemoria:
+    # Resultado consolidado del análisis de memoria. No guarda mensajes originales.
+    mediciones: list = field(default_factory=list)   # válidas y con fecha, ordenadas
+    primera_advertencia: Optional[MedicionMemoria] = None  # primera en el rango 85-94 %
+    primera_critica: Optional[MedicionMemoria] = None      # primera con >= 95 %
+    consumo_maximo: Optional[MedicionMemoria] = None
+    timestamp_oom: Optional[datetime] = None               # primer OOM explícito
+    cantidad_oom: int = 0
+    anticipacion_advertencia: Optional[timedelta] = None
+    anticipacion_critica: Optional[timedelta] = None
+    clasificacion_final: str = "SIN_DATOS"
+    mediciones_invalidas: int = 0
+    mediciones_sin_fecha: int = 0
+    advertencias: list = field(default_factory=list)
+
+
 @dataclass
 class ResultadoLogs:
     leido: bool = False
@@ -218,11 +264,51 @@ class ResultadoLogs:
     lineas_pacientes: list = field(default_factory=list)
     total_lineas_pacientes: int = 0
     advertencias: list = field(default_factory=list)
+    memoria: Optional["ResultadoMemoria"] = None
 
 
 def _componente_seguro(texto: str) -> str:
     # El componente solo se muestra si tiene forma de identificador técnico.
     return texto if COMPONENTE_SEGURO.fullmatch(texto) else "componente-no-mostrado"
+
+
+def extraer_memoria(texto: str) -> tuple:
+    """Busca una medición de memoria al inicio del mensaje.
+
+    Devuelve (encontrada, porcentaje):
+      (False, None)  la línea no contiene medición
+      (True, 91)     medición válida (entero de 0 a 100)
+      (True, None)   había medición, pero es inválida (texto, negativo, > 100...)
+    """
+    if not PATRON_MEMORIA_MARCA.match(texto):
+        return (False, None)
+    m = PATRON_MEMORIA_PCT.match(texto)
+    if m is None:
+        return (True, None)
+    porcentaje = int(m["pct"])
+    return (True, porcentaje) if 0 <= porcentaje <= 100 else (True, None)
+
+
+def detectar_oom(texto: str) -> bool:
+    """True solo para la firma explícita del evento OOM, al inicio del mensaje.
+
+    Una mención posterior ("se registró un OOM previo") o un error cualquiera
+    no cuentan.
+    """
+    return PATRON_OOM.match(texto) is not None
+
+
+def clasificar_memoria(porcentaje: int) -> str:
+    """Devuelve "NORMAL", "ADVERTENCIA" o "CRITICO". Lanza ValueError si el
+    porcentaje no es un entero entre 0 y 100."""
+    if isinstance(porcentaje, bool) or not isinstance(porcentaje, int) \
+            or not 0 <= porcentaje <= 100:
+        raise ValueError("El porcentaje de memoria debe ser un entero entre 0 y 100.")
+    if porcentaje >= UMBRAL_MEMORIA_CRITICO:
+        return "CRITICO"
+    if porcentaje >= UMBRAL_MEMORIA_ADVERTENCIA:
+        return "ADVERTENCIA"
+    return "NORMAL"
 
 
 def parsear_linea_log(linea: str, numero: int = 0) -> Optional[EventoLog]:
@@ -245,6 +331,13 @@ def parsear_linea_log(linea: str, numero: int = 0) -> Optional[EventoLog]:
                                         "%Y-%m-%d %H:%M:%S")
         except ValueError:
             problema = "fecha"
+    componente = m["componente"].lower()
+    if componente == COMPONENTE_MEMORIA:
+        encontrada, memoria = extraer_memoria(m["mensaje"])
+    else:
+        encontrada, memoria = (False, None)
+    es_oom = (componente == COMPONENTE_OOM and m["nivel"] == NIVEL_OOM
+              and detectar_oom(m["mensaje"]))
     return EventoLog(
         linea=numero,
         nivel=m["nivel"],
@@ -254,6 +347,9 @@ def parsear_linea_log(linea: str, numero: int = 0) -> Optional[EventoLog]:
         sensibles=tuple(buscar_campos_sensibles(m["mensaje"])),
         marca_tiempo=f"{m['fecha']} {m['hora']}",
         zona=m["zona"],
+        memoria_pct=memoria,
+        memoria_invalida=encontrada and memoria is None,
+        es_oom=es_oom,
     )
 
 
@@ -278,12 +374,77 @@ def _resolver_anotacion(numero: int, texto: str, fecha_ref: Optional[date],
     return AnotacionRepeticion(numero, cantidad, ventana, explicitos)
 
 
+def analizar_riesgo_memoria(eventos: Iterable) -> ResultadoMemoria:
+    """Consolida las mediciones de memoria y el OOM de una lista de EventoLog.
+
+    La anticipación solo usa mediciones ANTERIORES al primer OOM. Sin OOM no se
+    calcula anticipación (no se inventa).
+    """
+    res = ResultadoMemoria()
+    validas: list = []
+    momentos_oom: list = []
+    oom_sin_fecha = 0
+    for e in eventos:
+        if e.memoria_invalida:
+            res.mediciones_invalidas += 1
+        elif e.memoria_pct is not None:
+            if e.momento_utc is None:
+                res.mediciones_sin_fecha += 1
+            else:
+                validas.append(MedicionMemoria(
+                    e.momento_utc, e.memoria_pct,
+                    clasificar_memoria(e.memoria_pct), e.linea))
+        if e.es_oom:
+            if e.momento_utc is None:
+                oom_sin_fecha += 1
+            else:
+                momentos_oom.append(e.momento_utc)
+
+    validas.sort(key=lambda x: (x.momento_utc, x.linea))
+    res.mediciones = validas
+    if validas:
+        res.consumo_maximo = max(validas, key=lambda x: x.porcentaje)  # el más temprano
+        res.clasificacion_final = clasificar_memoria(res.consumo_maximo.porcentaje)
+        res.primera_advertencia = next(
+            (x for x in validas if x.clasificacion == "ADVERTENCIA"), None)
+        res.primera_critica = next(
+            (x for x in validas if x.porcentaje >= UMBRAL_MEMORIA_CRITICO), None)
+
+    res.cantidad_oom = len(momentos_oom) + oom_sin_fecha
+    if momentos_oom:
+        res.timestamp_oom = min(momentos_oom)
+        if res.primera_advertencia and res.primera_advertencia.momento_utc < res.timestamp_oom:
+            res.anticipacion_advertencia = (
+                res.timestamp_oom - res.primera_advertencia.momento_utc)
+        if res.primera_critica and res.primera_critica.momento_utc < res.timestamp_oom:
+            res.anticipacion_critica = res.timestamp_oom - res.primera_critica.momento_utc
+        posteriores = sum(1 for x in validas if x.momento_utc >= res.timestamp_oom)
+        if posteriores:
+            res.advertencias.append(
+                f"{posteriores} medición(es) en o después del OOM no se usan para "
+                "calcular la anticipación.")
+    if len(momentos_oom) > 1:
+        res.advertencias.append(
+            f"Hay {len(momentos_oom)} eventos OOM; se usa el primero.")
+    if oom_sin_fecha:
+        res.advertencias.append(
+            f"{oom_sin_fecha} evento(s) OOM sin fecha interpretable no se usan.")
+    if res.mediciones_invalidas:
+        res.advertencias.append(
+            f"{res.mediciones_invalidas} medición(es) de memoria inválida(s) excluida(s).")
+    if res.mediciones_sin_fecha:
+        res.advertencias.append(
+            f"{res.mediciones_sin_fecha} medición(es) sin fecha interpretable excluida(s).")
+    return res
+
+
 def _analizar_lineas_log(lineas: Iterable[str]) -> ResultadoLogs:
     res = ResultadoLogs()
     conteo = dict.fromkeys(NIVELES, 0)
     nivel_desconocido = sin_fecha = sin_zona = errores_sin_fecha = 0
     mal_formadas: list[int] = []
     momentos_error: list[datetime] = []
+    eventos_memoria: list = []
     primer_error: Optional[tuple] = None  # (momento, linea)
     anotaciones_crudas: list[tuple] = []
     buffer_anot: Optional[list[str]] = None
@@ -328,6 +489,8 @@ def _analizar_lineas_log(lineas: Iterable[str]) -> ResultadoLogs:
         if evento is None:
             mal_formadas.append(n)
             continue
+        if evento.memoria_pct is not None or evento.memoria_invalida or evento.es_oom:
+            eventos_memoria.append(evento)
 
         if evento.nivel in conteo:
             conteo[evento.nivel] += 1
@@ -377,6 +540,7 @@ def _analizar_lineas_log(lineas: Iterable[str]) -> ResultadoLogs:
     res.conteo_niveles = conteo
     res.total_eventos = sum(conteo.values()) + nivel_desconocido
     res.errores_sin_fecha = errores_sin_fecha
+    res.memoria = analizar_riesgo_memoria(eventos_memoria)
     res.anotaciones = [_resolver_anotacion(n, t, f, momentos_error)
                        for n, t, f in anotaciones_crudas]
     _fijar_primer_error(res, primer_error, conteo["ERROR"], errores_sin_fecha)
@@ -839,6 +1003,80 @@ def _fmt_colombia(momento: datetime) -> str:
     return momento.strftime("%Y-%m-%d %H:%M:%S") + " (hora de Colombia, UTC-5)"
 
 
+_NOMBRE_CLASE = {"NORMAL": "NORMAL", "ADVERTENCIA": "ADVERTENCIA",
+                 "CRITICO": "CRÍTICO", "SIN_DATOS": "SIN DATOS"}
+
+
+def _fmt_momento_utc(momento: datetime) -> str:
+    local = a_hora_colombia(momento)
+    return (f"{momento:%Y-%m-%d %H:%M:%S} UTC "
+            f"({local:%Y-%m-%d %H:%M:%S} hora de Colombia)")
+
+
+def _fmt_duracion(duracion: timedelta) -> str:
+    total = int(duracion.total_seconds())
+    horas, resto = divmod(total, 3600)
+    minutos, segundos = divmod(resto, 60)
+    return f"{horas}:{minutos:02d}:{segundos:02d}" if horas else f"{minutos:02d}:{segundos:02d}"
+
+
+def _seccion_memoria(res: Optional[ResultadoMemoria]) -> list:
+    lineas = ["7. MEJORA — RIESGO DE AGOTAMIENTO DE MEMORIA"]
+    if res is None:
+        return lineas + ["  No disponible: el anexo A no se pudo leer."]
+    if not res.mediciones:
+        lineas.append("  Clasificación final: SIN DATOS (no hay mediciones válidas de memoria).")
+    else:
+        lineas.append(f"  Clasificación final: {_NOMBRE_CLASE[res.clasificacion_final]} "
+                      f"(máximo observado: {res.consumo_maximo.porcentaje} %)")
+        lineas.append(f"  Umbrales: advertencia desde {UMBRAL_MEMORIA_ADVERTENCIA} %, "
+                      f"crítico desde {UMBRAL_MEMORIA_CRITICO} %.")
+        lineas.append(f"  Mediciones válidas: {len(res.mediciones)}")
+        lineas.append("  Mediciones observadas:")
+        for med in res.mediciones[:MAX_MEDICIONES_MOSTRADAS]:
+            lineas.append(f"    Línea {med.linea} | {med.porcentaje} % | "
+                          f"{_NOMBRE_CLASE[med.clasificacion]}")
+        resto = len(res.mediciones) - MAX_MEDICIONES_MOSTRADAS
+        if resto > 0:
+            lineas.append(f"    … y {resto} medición(es) más no mostradas "
+                          f"(límite de {MAX_MEDICIONES_MOSTRADAS}).")
+        lineas.append(f"  Consumo máximo: {res.consumo_maximo.porcentaje} % — "
+                      f"{_fmt_momento_utc(res.consumo_maximo.momento_utc)}")
+        for titulo, med, ausente in (
+                (f"Primera advertencia ({UMBRAL_MEMORIA_ADVERTENCIA}-"
+                 f"{UMBRAL_MEMORIA_CRITICO - 1} %)", res.primera_advertencia,
+                 "no observada (ninguna medición en ese rango)"),
+                (f"Primera alerta crítica ({UMBRAL_MEMORIA_CRITICO} % o más)",
+                 res.primera_critica, "no observada (ninguna medición en ese rango)")):
+            texto = (f"{_fmt_momento_utc(med.momento_utc)} — {med.porcentaje} %"
+                     if med else ausente)
+            lineas.append(f"  {titulo}: {texto}")
+    if res.timestamp_oom:
+        lineas.append(f"  Evento OOM explícito: {_fmt_momento_utc(res.timestamp_oom)}")
+        lineas.append("  Anticipación observada respecto al OOM (mm:ss):")
+        for titulo, med, antic in (
+                ("Advertencia", res.primera_advertencia, res.anticipacion_advertencia),
+                ("Alerta crítica", res.primera_critica, res.anticipacion_critica)):
+            if antic is not None:
+                texto = _fmt_duracion(antic)
+            elif med is None:
+                texto = "no calculable (no se observó esa categoría)"
+            else:
+                texto = "la primera medición no fue anterior al OOM"
+            lineas.append(f"    {titulo}: {texto}")
+    else:
+        lineas.append("  Evento OOM explícito: no encontrado; no se calcula anticipación.")
+    lineas += [f"  Aviso: {a}" for a in res.advertencias]
+    lineas += [
+        "  Limitaciones:",
+        "    - Análisis retrospectivo sobre el extracto; no ejecuta acciones sobre "
+        "infraestructura ni garantiza que el incidente pudiera evitarse.",
+        "    - Solo conoce las mediciones presentes en el log; no hay datos entre ellas.",
+        "    - No distingue entre servidores ni determina la causa del consumo de memoria.",
+    ]
+    return lineas
+
+
 def _seccion_estado(r: Resultados) -> list:
     lineas = ["1. ESTADO DE LECTURA"]
     for etiqueta, res in (("Anexo A (logs)", r.logs),
@@ -1009,9 +1247,13 @@ def construir_informe(r: Resultados, ahora: Optional[datetime] = None) -> str:
         _seccion_rendimiento(r.rendimiento), [""], _seccion_colas(r.colas), [""],
         _seccion_limitaciones(r), [""],
         ["6. NOTA DE PRIVACIDAD",
-         "  El analizador está diseñado para copias autorizadas y previamente anonimizadas de los anexos.",
-         "  Antes de procesarlas, revise también los identificadores técnicos de componentes, bots y colas.",
-         "  La detección y el enmascaramiento se limitan a los formatos y patrones que reconoce el analizador."],
+         "  El analizador está diseñado para copias autorizadas y previamente "
+         "anonimizadas de los anexos.",
+         "  Antes de procesarlas, revise también los identificadores técnicos de "
+         "componentes, bots y colas.",
+         "  La detección y el enmascaramiento se limitan a los formatos y patrones "
+         "que reconoce el analizador."],
+        [""], _seccion_memoria(r.logs.memoria if r.logs.leido else None),
     ]
     return "\n".join(linea for bloque in partes for linea in bloque) + "\n"
 
@@ -1060,8 +1302,9 @@ def main(argv=None) -> int:
               "no se escribió nada.", file=sys.stderr)
         return 2
     resultados = analizar_anexos(*entradas)
+    ahora = datetime.now(ZONA_COLOMBIA)
     try:
-        generar_informe(resultados, args.salida)
+        generar_informe(resultados, args.salida, ahora)
     except OSError:
         print(f"ERROR: no se pudo escribir el informe en '{args.salida}'.",
               file=sys.stderr)
@@ -1071,7 +1314,8 @@ def main(argv=None) -> int:
                           ("C", resultados.colas)):
         todos_ok &= res.leido
         print(f"Anexo {etiqueta}: {'leído' if res.leido else res.error}")
-    print(f"Informe generado en '{args.salida}'.")
+    print(f"Informe generado en '{args.salida}'.\n")
+    print(construir_informe(resultados, ahora), end="")
     return 0 if todos_ok else 1
 
 

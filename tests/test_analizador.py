@@ -667,5 +667,297 @@ class PruebasLineasEnmascaradas(unittest.TestCase):
             self.assertNotIn(secreto, texto)
 
 
+def mem(hora, pct, host="host-x", fecha="2026-03-05"):
+    return evento("WARN", f"Uso de memoria en {host}: {pct}% (1.0 GB / 2 GB)",
+                  hora=hora, fecha=fecha, comp="host-monitor")
+
+
+def oom(hora, fecha="2026-03-05", proceso="python3"):
+    return evento("ERROR", f"Out of memory: Killed process 12345 ({proceso}) "
+                           "total-vm:1111kB anon-rss:2222kB",
+                  hora=hora, fecha=fecha, comp="kernel")
+
+
+class PruebasAnalisisMemoria(unittest.TestCase):
+    """F5: riesgo de agotamiento de memoria (solo registros ficticios)."""
+
+    def _informe(self, lineas):
+        r = analizar_texto_log(lineas)
+        informe = an.construir_informe(an.Resultados(
+            r, an.ResultadoRendimiento(error="x"), an.ResultadoColas(error="x")))
+        return r, informe
+
+    # Clasificación -----------------------------------------------------------
+    def test_memoria_normal(self):
+        for pct in (0, 50, 84):
+            self.assertEqual(an.clasificar_memoria(pct), "NORMAL")
+
+    def test_memoria_advertencia(self):
+        for pct in (85, 90, 94):
+            self.assertEqual(an.clasificar_memoria(pct), "ADVERTENCIA")
+
+    def test_memoria_critica(self):
+        for pct in (95, 99, 100):
+            self.assertEqual(an.clasificar_memoria(pct), "CRITICO")
+
+    def test_memoria_limites(self):
+        self.assertEqual(an.clasificar_memoria(0), "NORMAL")
+        self.assertEqual(an.clasificar_memoria(100), "CRITICO")
+
+    def test_memoria_invalida(self):
+        for malo in (-1, 101, "abc", "91", 91.5, True, None):
+            with self.assertRaises(ValueError):
+                an.clasificar_memoria(malo)
+        for texto in ("Uso de memoria en h: abc%", "Uso de memoria en h: -5%",
+                      "Uso de memoria en h: 101%", "Uso de memoria en h: 1000%",
+                      "Uso de memoria en h: 91.5%", "Uso de memoria en h: %"):
+            self.assertEqual(an.extraer_memoria(texto), (True, None), texto)
+
+    # Extracción ----------------------------------------------------------------
+    def test_extraer_memoria_valida(self):
+        self.assertEqual(an.extraer_memoria("Uso de memoria en h: 91% (1 GB / 2 GB)"), (True, 91))
+        self.assertEqual(an.extraer_memoria("Uso de memoria en h: 0%"), (True, 0))
+        self.assertEqual(an.extraer_memoria("USO DE MEMORIA en h: 100%"), (True, 100))
+
+    def test_linea_sin_memoria(self):
+        self.assertEqual(an.extraer_memoria("Procesando algo"), (False, None))
+        # una mención que no está al inicio del mensaje no es una medición
+        self.assertEqual(an.extraer_memoria("Reporte previo: uso de memoria: 99%"), (False, None))
+
+    def test_el_porcentaje_se_toma_del_primer_campo(self):
+        self.assertEqual(
+            an.extraer_memoria("Uso de memoria en h: abc% (swap: 40%)"), (True, None))
+
+    # OOM ---------------------------------------------------------------------------
+    def test_detectar_oom(self):
+        self.assertTrue(an.detectar_oom(
+            "Out of memory: Killed process 12345 (python3) total-vm:1kB"))
+        self.assertTrue(an.detectar_oom("out of memory: killed process 1 (x)"))
+
+    def test_no_confundir_error_con_oom(self):
+        for texto in ("connection to database db:5432 timed out after 30000ms",
+                      "Timeout del servidor",
+                      "Proceso terminado de forma inesperada",
+                      "Out of memory",
+                      "Se registró un Out of memory: Killed process previo"):
+            self.assertFalse(an.detectar_oom(texto), texto)
+
+    def test_el_parser_rellena_los_campos_nuevos(self):
+        e = an.parsear_linea_log(mem("10:00:00", 91), 1)
+        self.assertEqual((e.memoria_pct, e.memoria_invalida, e.es_oom), (91, False, False))
+        e = an.parsear_linea_log(oom("10:00:00"), 2)
+        self.assertEqual((e.memoria_pct, e.es_oom), (None, True))
+        e = an.parsear_linea_log(evento("INFO"), 3)
+        self.assertEqual((e.memoria_pct, e.memoria_invalida, e.es_oom), (None, False, False))
+
+    # Anticipación ----------------------------------------------------------------
+    def test_anticipacion_oom(self):
+        r = analizar_texto_log([mem("10:00:00", 86), mem("10:08:30", 97),
+                                mem("10:15:00", 99), oom("10:20:00")]).memoria
+        self.assertEqual(r.primera_advertencia.porcentaje, 86)
+        self.assertEqual(r.primera_critica.porcentaje, 97)
+        self.assertEqual(r.consumo_maximo.porcentaje, 99)
+        self.assertEqual(r.clasificacion_final, "CRITICO")
+        self.assertEqual(r.anticipacion_advertencia.total_seconds(), 20 * 60)
+        self.assertEqual(r.anticipacion_critica.total_seconds(), 11 * 60 + 30)
+
+    def test_medicion_desordenada_da_el_mismo_resultado(self):
+        r = analizar_texto_log([mem("10:15:00", 99), oom("10:20:00"),
+                                mem("10:08:30", 97), mem("10:00:00", 86)]).memoria
+        self.assertEqual(r.anticipacion_advertencia.total_seconds(), 1200)
+        self.assertEqual([m.porcentaje for m in r.mediciones], [86, 97, 99])
+
+    def test_sin_oom(self):
+        r, informe = self._informe([mem("10:00:00", 90), mem("10:05:00", 96)])
+        self.assertIsNone(r.memoria.timestamp_oom)
+        self.assertIsNone(r.memoria.anticipacion_advertencia)
+        self.assertIsNone(r.memoria.anticipacion_critica)
+        self.assertIn("no se calcula anticipación", informe)
+
+    def test_no_usar_mediciones_posteriores(self):
+        r = analizar_texto_log([mem("10:00:00", 86), oom("10:10:00"),
+                                mem("10:15:00", 97)]).memoria
+        self.assertEqual(r.anticipacion_advertencia.total_seconds(), 600)
+        self.assertIsNone(r.anticipacion_critica)  # la única crítica es posterior
+        self.assertTrue(any("después del OOM" in a for a in r.advertencias))
+
+    def test_medicion_en_el_mismo_instante_del_oom_no_anticipa(self):
+        r = analizar_texto_log([mem("10:10:00", 96), oom("10:10:00")]).memoria
+        self.assertIsNone(r.anticipacion_critica)
+
+    def test_varios_oom_usa_el_primero(self):
+        r = analizar_texto_log([mem("10:00:00", 90), oom("10:30:00"), oom("10:10:00")]).memoria
+        self.assertEqual(r.cantidad_oom, 2)
+        self.assertEqual(r.anticipacion_advertencia.total_seconds(), 600)
+        self.assertTrue(any("se usa el primero" in a for a in r.advertencias))
+
+    def test_salto_directo_a_critico_no_cuenta_como_advertencia(self):
+        r = analizar_texto_log([mem("10:00:00", 50), mem("10:05:00", 97),
+                                oom("10:06:00")]).memoria
+        self.assertIsNone(r.primera_advertencia)
+        self.assertEqual(r.primera_critica.porcentaje, 97)
+        self.assertIsNone(r.anticipacion_advertencia)
+        self.assertEqual(r.anticipacion_critica.total_seconds(), 60)
+
+    def test_una_medicion_del_96_con_oom_un_minuto_despues(self):
+        r, informe = self._informe([mem("10:00:00", 96), oom("10:01:00")])
+        self.assertIsNone(r.memoria.primera_advertencia)
+        self.assertEqual(r.memoria.primera_critica.porcentaje, 96)
+        self.assertIsNone(r.memoria.anticipacion_advertencia)
+        self.assertEqual(r.memoria.anticipacion_critica.total_seconds(), 60)
+        self.assertIn("Primera advertencia (85-94 %): no observada", informe)
+
+    def test_advertencia_y_critica_son_categorias_excluyentes(self):
+        r = analizar_texto_log([mem("10:00:00", 90), mem("10:05:00", 97)]).memoria
+        self.assertEqual(r.primera_advertencia.clasificacion, "ADVERTENCIA")
+        self.assertEqual(r.primera_advertencia.porcentaje, 90)
+        self.assertEqual(r.primera_critica.clasificacion, "CRITICO")
+
+    def test_clasificacion_final_por_maximo(self):
+        r = analizar_texto_log([mem("10:00:00", 60), mem("10:05:00", 90)]).memoria
+        self.assertEqual(r.clasificacion_final, "ADVERTENCIA")
+        self.assertIsNone(r.primera_critica)
+
+    # Datos incompletos --------------------------------------------------------------
+    def test_sin_mediciones(self):
+        r, informe = self._informe([evento("INFO")])
+        self.assertEqual(r.memoria.clasificacion_final, "SIN_DATOS")
+        self.assertEqual(r.memoria.mediciones, [])
+        self.assertIn("SIN DATOS", informe)
+
+    def test_medicion_invalida_se_cuenta_y_no_se_usa(self):
+        r = analizar_texto_log([evento("WARN", "Uso de memoria en h: 150%", comp="host-monitor"),
+                                mem("10:00:00", 90)]).memoria
+        self.assertEqual(r.mediciones_invalidas, 1)
+        self.assertEqual(len(r.mediciones), 1)
+
+    def test_medicion_con_fecha_invalida_se_excluye(self):
+        linea = evento("WARN", "Uso de memoria en h: 90%", fecha="2026-13-45",
+                       comp="host-monitor")
+        r = analizar_texto_log([linea, evento("INFO")]).memoria
+        self.assertEqual(r.mediciones_sin_fecha, 1)
+        self.assertEqual(r.mediciones, [])
+
+    # Privacidad e informe -----------------------------------------------------------
+    def test_privacidad_memoria(self):
+        lineas = [mem("10:00:00", 90, host="MARCA-HOST-F6"),
+                  evento("WARN", f"Uso de memoria en h: {NOMBRE_FICTICIO}%", comp="host-monitor"),
+                  oom("10:20:00", proceso="MARCA-PROC-G7")]
+        r, informe = self._informe(lineas)
+        for secreto in ("MARCA-HOST-F6", "MARCA-PROC-G7", NOMBRE_FICTICIO, "12345"):
+            self.assertNotIn(secreto, informe)
+            self.assertNotIn(secreto, repr(r))
+
+    def test_seccion_7_se_agrega_al_final_sin_tocar_las_anteriores(self):
+        _, informe = self._informe([mem("10:00:00", 86), oom("10:20:00")])
+        self.assertIn("7. MEJORA — RIESGO DE AGOTAMIENTO DE MEMORIA", informe)
+        self.assertLess(informe.index("6. NOTA DE PRIVACIDAD"),
+                        informe.index("7. MEJORA"))
+        self.assertIn("20:00", informe)
+        self.assertIn("Alerta crítica: no calculable (no se observó esa categoría)", informe)
+        self.assertIn("garantiza que el incidente pudiera evitarse", informe)
+
+    def test_anexo_a_ilegible_deja_la_seccion_7_como_no_disponible(self):
+        informe = an.construir_informe(an.Resultados(
+            an.ResultadoLogs(error="x"), an.ResultadoRendimiento(error="x"),
+            an.ResultadoColas(error="x")))
+        self.assertIn("7. MEJORA", informe)
+        self.assertIn("No disponible: el anexo A no se pudo leer.", informe)
+
+    # H-F5-01: componente y nivel ---------------------------------------------
+    def test_oom_exige_componente_kernel_y_nivel_error(self):
+        firma = "Out of memory: Killed process 123"
+        casos = {("INFO", "worker"): False, ("ERROR", "worker"): False,
+                 ("INFO", "kernel"): False, ("ERROR", "kernel"): True}
+        for (nivel, comp), esperado in casos.items():
+            e = an.parsear_linea_log(evento(nivel, firma, comp=comp), 1)
+            self.assertEqual(e.es_oom, esperado, (nivel, comp))
+
+    def test_oom_de_otro_componente_no_genera_anticipacion(self):
+        r = analizar_texto_log([mem("10:00:00", 90),
+                                evento("INFO", "Out of memory: Killed process 1",
+                                       hora="10:10:00", comp="worker")]).memoria
+        self.assertIsNone(r.timestamp_oom)
+        self.assertEqual(r.cantidad_oom, 0)
+
+    def test_medicion_de_otro_componente_no_se_interpreta(self):
+        e = an.parsear_linea_log(
+            evento("WARN", "Uso de memoria en h: 99%", comp="worker-1"), 1)
+        self.assertIsNone(e.memoria_pct)
+        self.assertFalse(e.memoria_invalida)
+
+    # H-F5-03: declaración de privacidad y salida por consola -----------------
+    def test_nota_de_privacidad_no_hace_promesas_absolutas(self):
+        _, informe = self._informe([evento("INFO")])
+        self.assertIn("copias autorizadas y previamente anonimizadas", informe)
+        self.assertIn("identificadores técnicos de componentes, bots y colas", informe)
+        self.assertIn("se limitan a los formatos y patrones que reconoce el analizador",
+                      informe)
+        self.assertNotIn("credenciales", informe)
+        self.assertNotIn("ni secretos", informe)
+
+    def test_main_imprime_el_mismo_informe_que_guarda(self):
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / an.ARCHIVO_A).write_text(
+                "\n".join([mem("10:00:00", 90), oom("10:20:00")]), encoding="utf-8")
+            (d / an.ARCHIVO_B).write_text("\n".join(csv_texto(filas_bot([5, 5, 5, 5]))),
+                                         encoding="utf-8")
+            (d / an.ARCHIVO_C).write_text("\n".join(colas_texto([("q.t", 1, 1)])),
+                                         encoding="utf-8")
+            salida = d / "S.txt"
+            buffer = io.StringIO()
+            with contextlib.redirect_stdout(buffer):
+                an.main(["--anexos", str(d), "--salida", str(salida)])
+            guardado = salida.read_text(encoding="utf-8")
+        self.assertIn("ANÁLISIS DE ANEXOS", buffer.getvalue())
+        self.assertIn(guardado, buffer.getvalue())
+
+    # H-F5-04: mediciones individuales ----------------------------------------
+    def test_el_informe_lista_cada_medicion_con_linea_porcentaje_y_clase(self):
+        _, informe = self._informe([evento("INFO"), mem("10:00:00", 91),
+                                    mem("10:05:00", 96), mem("10:06:00", 99)])
+        self.assertIn("Mediciones observadas:", informe)
+        self.assertIn("Línea 2 | 91 % | ADVERTENCIA", informe)
+        self.assertIn("Línea 3 | 96 % | CRÍTICO", informe)
+        self.assertIn("Línea 4 | 99 % | CRÍTICO", informe)
+
+    def test_la_lista_de_mediciones_tiene_limite(self):
+        lineas = [mem(f"{h:02d}:{m:02d}:00", 50) for h in range(2) for m in range(30)]
+        _, informe = self._informe(lineas)  # 60 mediciones
+        self.assertIn(f"… y {60 - an.MAX_MEDICIONES_MOSTRADAS} medición(es) más", informe)
+
+    # Delimitador tras el "%" (T118-T121) -------------------------------------
+    def test_t118_porcentaje_con_doble_simbolo_es_invalido(self):
+        self.assertEqual(an.extraer_memoria("Uso de memoria en h: 95%%"), (True, None))
+        self.assertEqual(an.extraer_memoria("Uso de memoria en h: 95%% (1 GB)"), (True, None))
+
+    def test_t119_porcentaje_pegado_a_texto_es_invalido(self):
+        self.assertEqual(an.extraer_memoria("Uso de memoria en h: 95%abc"), (True, None))
+        self.assertEqual(an.extraer_memoria("Uso de memoria en h: 95%(1 GB)"), (True, None))
+
+    def test_t120_porcentaje_valido_seguido_de_informacion_en_gb(self):
+        self.assertEqual(
+            an.extraer_memoria("Uso de memoria en h: 91% (14.6 GB / 16 GB)"), (True, 91))
+        self.assertEqual(an.extraer_memoria("Uso de memoria en h: 91%"), (True, 91))
+
+    def test_t121_medicion_critica_invalida_antes_del_oom_no_anticipa(self):
+        r = analizar_texto_log([
+            evento("WARN", "Uso de memoria en h: 96%%", hora="10:00:00",
+                   fecha="2026-03-05", comp="host-monitor"),
+            mem("10:05:00", 90), oom("10:10:00")]).memoria
+        self.assertEqual(r.mediciones_invalidas, 1)
+        self.assertIsNone(r.primera_critica)
+        self.assertIsNone(r.anticipacion_critica)
+        self.assertEqual(r.anticipacion_advertencia.total_seconds(), 300)
+
+    def test_formato_de_duracion_con_horas(self):
+        from datetime import timedelta
+        self.assertEqual(an._fmt_duracion(timedelta(minutes=17, seconds=6)), "17:06")
+        self.assertEqual(an._fmt_duracion(timedelta(hours=1, minutes=2, seconds=3)), "1:02:03")
+
+
 if __name__ == "__main__":
     unittest.main()
