@@ -617,7 +617,7 @@
 
 **Limitaciones:** la auditoría no garantiza la detección absoluta de información sensible ni certifica la fidelidad literal de todas las transcripciones respecto de sus fuentes privadas.
 
-**Commit de evidencias:** [INSERTAR HASH REAL].
+**Commit de evidencias:** 0b0c2bb6388b313b4654a1573a81edd1bd5f9731.
 
 **Estado:** revisión de privacidad completada y evidencias de inteligencia artificial consolidadas. Proyecto preparado para la publicación y entrega definitiva.
 
