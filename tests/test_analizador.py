@@ -10,11 +10,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import analizador as an  # noqa: E402
 
-# Valores ficticios que NUNCA deben aparecer en salidas ni errores.
-NOMBRE_FICTICIO = "[REDACTADO]"
-PACIENTE_FICTICIO = "[REDACTADO]"
-DX_FICTICIO = "[REDACTADO]"
-CORREO_FICTICIO = "[REDACTADO]"
+# Marcadores neutros (no parecen datos reales) que NUNCA deben aparecer en salidas ni errores.
+NOMBRE_FICTICIO = "MARCA-NOMBRE-A1"
+PACIENTE_FICTICIO = "MARCA-PACIENTE-B2"
+DX_FICTICIO = "MARCA-DX-C3"
+CORREO_FICTICIO = "marca-correo-d4@ejemplo.invalid"
 SECRETOS = (NOMBRE_FICTICIO, PACIENTE_FICTICIO, DX_FICTICIO, CORREO_FICTICIO)
 
 
@@ -92,9 +92,9 @@ class PruebasLogs(unittest.TestCase):
 
     def test_enmascaramiento_de_tipos_sensibles(self):
         texto = (f'paciente_id={PACIENTE_FICTICIO} nombre="{NOMBRE_FICTICIO}" '
-                 f"dx={DX_FICTICIO} valor [REDACTADO] contacto {CORREO_FICTICIO}")
+                 f"dx={DX_FICTICIO} valor 987654321 contacto {CORREO_FICTICIO}")
         enmascarado = an.enmascarar_datos(texto)
-        for secreto in SECRETOS + ("[REDACTADO]",):
+        for secreto in SECRETOS + ("987654321",):
             self.assertNotIn(secreto, enmascarado)
         self.assertIn(an.MARCA_MASCARA, enmascarado)
 
@@ -397,6 +397,274 @@ class PruebasIntegracion(unittest.TestCase):
         an.main(["--anexos", str(self.dir), "--salida", str(self.dir / "SALIDA.txt")])
         for nombre, contenido in antes.items():
             self.assertEqual((self.dir / nombre).read_bytes(), contenido)
+
+
+class PruebasCorrecciones(unittest.TestCase):
+    """Pruebas de los hallazgos de la revisión (H01-H14)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        (self.dir / an.ARCHIVO_A).write_text(evento("ERROR"), encoding="utf-8")
+        (self.dir / an.ARCHIVO_B).write_text(
+            "\n".join(csv_texto(filas_bot([5, 5, 5, 5]))), encoding="utf-8")
+        (self.dir / an.ARCHIVO_C).write_text(
+            "\n".join(colas_texto([("q.t", 1, 0)])), encoding="utf-8")
+
+    def _ejecutar(self, salida):
+        return an.main(["--anexos", str(self.dir), "--salida", str(salida)])
+
+    # H01 ---------------------------------------------------------------
+    def test_h01_salida_igual_a_un_anexo_no_lo_sobrescribe(self):
+        entrada = self.dir / an.ARCHIVO_A
+        antes = entrada.read_bytes()
+        self.assertEqual(self._ejecutar(entrada), 2)
+        self.assertEqual(entrada.read_bytes(), antes)
+
+    def test_h01_salida_con_ruta_alternativa_al_mismo_archivo(self):
+        entrada = self.dir / an.ARCHIVO_B
+        antes = entrada.read_bytes()
+        alias = self.dir / "." / ".." / self.dir.name / an.ARCHIVO_B
+        self.assertEqual(self._ejecutar(alias), 2)
+        self.assertEqual(entrada.read_bytes(), antes)
+
+    def test_h01_enlace_simbolico_a_un_anexo(self):
+        entrada = self.dir / an.ARCHIVO_C
+        antes = entrada.read_bytes()
+        enlace = self.dir / "enlace.txt"
+        try:
+            enlace.symlink_to(entrada)
+        except (OSError, NotImplementedError):
+            self.skipTest("El sistema no permite enlaces simbólicos")
+        self.assertEqual(self._ejecutar(enlace), 2)
+        self.assertEqual(entrada.read_bytes(), antes)
+
+    def test_h01_enlace_duro_a_un_anexo(self):
+        entrada = self.dir / an.ARCHIVO_A
+        antes = entrada.read_bytes()
+        enlace = self.dir / "duro.txt"
+        try:
+            enlace.hardlink_to(entrada)
+        except (OSError, NotImplementedError):
+            self.skipTest("El sistema no permite enlaces duros")
+        self.assertEqual(self._ejecutar(enlace), 2)
+        self.assertEqual(entrada.read_bytes(), antes)
+
+    # H02 ---------------------------------------------------------------
+    def test_h02_nombre_de_bot_con_formato_no_admitido_no_llega_al_informe(self):
+        lineas = csv_texto(filas_bot([5, 5, 5]))
+        lineas.append(f"{CORREO_FICTICIO},C,S,d,2026-10-20,1,1,0,100%,5")
+        r = an._analizar_lineas_rendimiento(lineas)
+        self.assertEqual(r.registros_excluidos, 1)
+        resultados = an.Resultados(an.ResultadoLogs(error="x"), r,
+                                   an.ResultadoColas(error="x"))
+        self.assertNotIn(CORREO_FICTICIO, an.construir_informe(resultados))
+        self.assertNotIn(CORREO_FICTICIO, repr(r))
+
+    def test_h02_nombre_de_cola_y_edad_no_reproducen_texto_arbitrario(self):
+        lineas = colas_texto([("q.buena", 3, 0)])
+        lineas.insert(3, f"{NOMBRE_FICTICIO}/x 4 0 0 1 hora")          # nombre raro
+        lineas.insert(3, f"q.edad 4 0 0 {PACIENTE_FICTICIO} extra")     # edad rara
+        r = an._analizar_lineas_colas(lineas)
+        resultados = an.Resultados(an.ResultadoLogs(error="x"),
+                                   an.ResultadoRendimiento(error="x"), r)
+        informe = an.construir_informe(resultados)
+        for secreto in (NOMBRE_FICTICIO, PACIENTE_FICTICIO):
+            self.assertNotIn(secreto, informe)
+        self.assertIn("no interpretable", informe)
+
+    # H03 / H04 ----------------------------------------------------------
+    def test_h03_valor_entre_comillas_simples(self):
+        texto = f"nombre='{NOMBRE_FICTICIO}' dx={DX_FICTICIO}"
+        self.assertNotIn(NOMBRE_FICTICIO, an.enmascarar_datos(texto))
+
+    def test_h04_correo_etiquetado_se_cuenta_una_vez(self):
+        self.assertEqual(
+            an.buscar_campos_sensibles(f"correo={CORREO_FICTICIO}"),
+            [("correo", False)])
+
+    # H05 / H11 ----------------------------------------------------------
+    def test_h05_fecha_de_corte_imposible_no_interrumpe(self):
+        lineas = ["# Corte: 2026-02-30 10:00 UTC"] + colas_texto([("q.t", 1, 0)])[1:]
+        r = an._analizar_lineas_colas(lineas)
+        self.assertTrue(r.leido)
+        self.assertIsNone(r.corte_colombia)
+        self.assertTrue(any("fecha de corte inválida" in a for a in r.advertencias))
+
+    def test_h11_corte_de_otra_seccion_se_ignora(self):
+        lineas = ["== PARTE 1 ==", "q.t 1 0 0 1 hora", "== PARTE 2 ==",
+                  "Corte: 2026-10-11 10:00 UTC"]
+        self.assertIsNone(an._analizar_lineas_colas(lineas).corte_colombia)
+
+    # H06 / H07 / H14 ----------------------------------------------------
+    def test_h06_hora_invalida_en_anotacion_no_interrumpe(self):
+        r = analizar_texto_log([evento("INFO"),
+                                "[... 1 lineas entre 25:00:00 y 12:00:00 ...]",
+                                evento("ERROR")])
+        self.assertEqual(r.conteo_niveles["ERROR"], 1)
+        self.assertIsNone(r.anotaciones[0].errores_explicitos_en_ventana)
+
+    def test_h07_anotacion_sin_cerrar_no_oculta_eventos(self):
+        r = analizar_texto_log([evento("INFO"),
+                                '[... 5 lineas identicas de "x"',
+                                evento("ERROR"), evento("FATAL")])
+        self.assertEqual(r.conteo_niveles["INFO"], 1)
+        self.assertEqual(r.conteo_niveles["ERROR"], 1)
+        self.assertEqual(r.conteo_niveles["FATAL"], 1)
+        self.assertTrue(any("cierre claro" in a for a in r.advertencias))
+
+    def test_h14_error_sin_fecha_se_avisa_en_el_informe(self):
+        r = analizar_texto_log([evento("ERROR", fecha="2026-13-45"), evento("ERROR")])
+        informe = an.construir_informe(an.Resultados(
+            r, an.ResultadoRendimiento(error="x"), an.ResultadoColas(error="x")))
+        self.assertIn("no tienen fecha interpretable", informe)
+
+    # H09 / H10 / H12 / H13 ------------------------------------------------
+    def test_h09_esperadas_cero_con_ejecuciones_se_advierte(self):
+        filas = filas_bot([5, 5, 5]) + [("bot_x", "2026-10-16", 0, 1, 0, 5)]
+        b = analizar_csv(filas).bots[0]
+        self.assertTrue(any("inconsistente" in a for a in b.advertencias))
+
+    def test_h09_esperadas_sin_resultado_registrado(self):
+        filas = filas_bot([5, 5, 5]) + [("bot_x", "2026-10-16", 2, 1, 0, 5)]
+        b = analizar_csv(filas).bots[0]
+        self.assertTrue(any("sin resultado registrado" in a for a in b.advertencias))
+
+    def test_h09_tasa_invalida_se_advierte(self):
+        lineas = csv_texto(filas_bot([5, 5, 5]))
+        lineas.append("bot_x,C,S,d,2026-10-16,1,1,0,abc,5")
+        b = an._analizar_lineas_rendimiento(lineas).bots[0]
+        self.assertTrue(any("tasa_exito" in a for a in b.advertencias))
+
+    def test_h10_encabezado_con_columna_repetida(self):
+        lineas = ["bot,fecha,ejecuciones_esperadas,ejecuciones_ok,ejecuciones_error,"
+                  "tasa_exito,duracion_promedio_min,duracion_promedio_min",
+                  "b,2026-10-13,1,1,0,100%,10,99"]
+        r = an._analizar_lineas_rendimiento(lineas)
+        self.assertFalse(r.leido)
+        self.assertIn("repetidas", r.error)
+
+    def test_h12_cerca_del_umbral_muestra_mas_decimales(self):
+        r = analizar_csv(filas_bot([10, 10, 10, "15.0001"]))
+        informe = an.construir_informe(an.Resultados(
+            an.ResultadoLogs(error="x"), r, an.ResultadoColas(error="x")))
+        self.assertIn("+50,0010 %", informe)
+        self.assertIn("INCREMENTO RELEVANTE", informe)
+
+    def test_h13_duracion_no_representable_se_excluye(self):
+        lineas = csv_texto(filas_bot([5, 5, 5]))
+        lineas.append("bot_x,C,S,d,2026-10-16,1,1,0,100%," + "9" * 400)
+        r = an._analizar_lineas_rendimiento(lineas)
+        self.assertEqual(r.registros_excluidos, 1)
+        self.assertTrue(r.leido)
+
+
+class PruebasLineasEnmascaradas(unittest.TestCase):
+    """El informe debe mostrar las líneas con datos de pacientes ya enmascaradas."""
+
+    def _informe(self, lineas):
+        r = analizar_texto_log(lineas)
+        informe = an.construir_informe(an.Resultados(
+            r, an.ResultadoRendimiento(error="x"), an.ResultadoColas(error="x")))
+        return r, informe
+
+    def test_linea_de_paciente_se_muestra_enmascarada(self):
+        linea = evento("DEBUG", f"paciente_id={PACIENTE_FICTICIO} "
+                                f'nombre="{NOMBRE_FICTICIO}" dx={DX_FICTICIO}',
+                       hora="10:00:00", fecha="2026-01-01")
+        r, informe = self._informe([linea])
+        self.assertIn("Línea 1 — 2026-01-01 10:00:00 UTC DEBUG [worker-1]", informe)
+        for etiqueta in ("paciente_id", "nombre", "dx"):
+            self.assertIn(f"{etiqueta}={an.MARCA_MASCARA}", informe)
+        for secreto in SECRETOS:
+            self.assertNotIn(secreto, informe)
+            self.assertNotIn(secreto, repr(r))
+
+    def test_las_etiquetas_conservan_el_orden_de_la_linea(self):
+        linea = evento("DEBUG", f"dx={DX_FICTICIO} paciente_id={PACIENTE_FICTICIO} "
+                                f"nombre={NOMBRE_FICTICIO}")
+        r, _ = self._informe([linea])
+        self.assertEqual(r.lineas_pacientes[0].etiquetas, ("dx", "paciente_id", "nombre"))
+
+    def test_valor_con_varias_palabras_no_deja_ninguna_visible(self):
+        linea = evento("DEBUG", f"nombre={NOMBRE_FICTICIO} SEGUNDO-MARCADOR-E5 dx=x")
+        _, informe = self._informe([linea])
+        self.assertNotIn(NOMBRE_FICTICIO, informe)
+        self.assertNotIn("SEGUNDO-MARCADOR-E5", informe)
+
+    def test_campo_en_formato_json_tambien_se_detecta(self):
+        linea = evento("DEBUG", '{"nombre":"%s","dx":"%s"}' % (NOMBRE_FICTICIO, DX_FICTICIO))
+        r, informe = self._informe([linea])
+        self.assertEqual(r.total_lineas_pacientes, 1)
+        self.assertNotIn(NOMBRE_FICTICIO, informe)
+        self.assertNotIn(DX_FICTICIO, informe)
+
+    def test_correo_etiquetado_se_muestra_solo_como_etiqueta(self):
+        r, informe = self._informe([evento("DEBUG", f"correo={CORREO_FICTICIO}")])
+        self.assertEqual(r.lineas_pacientes[0].etiquetas, ("correo",))
+        self.assertNotIn(CORREO_FICTICIO, informe)
+
+    def test_linea_solo_con_importe_no_es_linea_de_paciente(self):
+        r, informe = self._informe([evento("INFO", "Procesando X valor 987654321")])
+        self.assertEqual(r.total_lineas_pacientes, 0)
+        self.assertEqual(r.importes_sin_enmascarar, 1)
+        self.assertEqual(r.personales_sin_enmascarar, 0)
+        self.assertIn("ninguna", informe)
+        self.assertNotIn("987654321", informe)
+
+    def test_valores_ya_redactados_se_muestran_con_la_marca_del_analizador(self):
+        r, informe = self._informe([evento("DEBUG", "paciente_id=[REDACTADO] dx=[REDACTADO]")])
+        self.assertEqual(r.personales_sin_enmascarar, 0)
+        self.assertIn(f"paciente_id={an.MARCA_MASCARA}", informe)
+        self.assertNotIn("[REDACTADO]", informe)
+
+    def test_distingue_personales_sin_enmascarar_de_importes(self):
+        r, informe = self._informe([
+            evento("DEBUG", f"paciente_id={PACIENTE_FICTICIO} valor 987654321")])
+        self.assertEqual(r.personales_sin_enmascarar, 1)
+        self.assertEqual(r.importes_sin_enmascarar, 1)
+        self.assertIn("datos personales o clínicos: 1; importes: 1", informe)
+
+    def test_componente_con_forma_no_tecnica_no_se_muestra(self):
+        linea = evento("DEBUG", f"dx={DX_FICTICIO}", comp=f"x {NOMBRE_FICTICIO}")
+        _, informe = self._informe([linea])
+        self.assertIn("[componente-no-mostrado]", informe)
+        self.assertNotIn(NOMBRE_FICTICIO, informe)
+
+    def test_nivel_no_reconocido_no_se_reproduce(self):
+        linea = evento("ZZNIVELX", f"dx={DX_FICTICIO}")
+        _, informe = self._informe([linea])
+        self.assertIn("NIVEL-NO-RECONOCIDO", informe)
+        self.assertNotIn("ZZNIVELX", informe)
+
+    def test_limite_de_lineas_mostradas_conserva_el_total(self):
+        lineas = [evento("DEBUG", f"dx={DX_FICTICIO}") for _ in range(an.MAX_LINEAS_PACIENTES + 5)]
+        r, informe = self._informe(lineas)
+        self.assertEqual(r.total_lineas_pacientes, an.MAX_LINEAS_PACIENTES + 5)
+        self.assertEqual(len(r.lineas_pacientes), an.MAX_LINEAS_PACIENTES)
+        self.assertIn("5 línea(s) más no mostradas", informe)
+
+    def test_sin_lineas_de_pacientes_lo_indica(self):
+        _, informe = self._informe([evento("INFO")])
+        self.assertIn("Líneas con datos de pacientes", informe)
+        self.assertIn("ninguna", informe)
+
+    def test_informe_de_main_incluye_las_lineas_enmascaradas(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / an.ARCHIVO_A).write_text(
+                evento("DEBUG", f"paciente_id={PACIENTE_FICTICIO} dx={DX_FICTICIO}"),
+                encoding="utf-8")
+            (d / an.ARCHIVO_B).write_text("\n".join(csv_texto(filas_bot([5, 5, 5, 5]))),
+                                         encoding="utf-8")
+            (d / an.ARCHIVO_C).write_text("\n".join(colas_texto([("q.t", 1, 1)])),
+                                         encoding="utf-8")
+            an.main(["--anexos", str(d), "--salida", str(d / "S.txt")])
+            texto = (d / "S.txt").read_text(encoding="utf-8")
+        self.assertIn(f"dx={an.MARCA_MASCARA}", texto)
+        for secreto in SECRETOS:
+            self.assertNotIn(secreto, texto)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 ANÁLISIS DE ANEXOS — RPA OPERATIONS ANALYST
-Generado: 2026-12-19 18:21:22 (hora de Colombia, UTC-5)
+Generado: 2026-12-20 04:00:01 (hora de Colombia, UTC-5)
 
 1. ESTADO DE LECTURA
   Anexo A (logs): LEÍDO
@@ -20,8 +20,22 @@ Generado: 2026-12-19 18:21:22 (hora de Colombia, UTC-5)
   Primer ERROR (orden cronológico):
     2026-10-16 21:31:14 (hora de Colombia, UTC-5)
     Equivale a 2026-10-17 02:31:14 UTC — la fecha local es anterior a la UTC.
+  Líneas con datos de pacientes (enmascaradas; los valores originales no se conservan):
+    Línea 19 — 2026-10-17 02:09:31 UTC DEBUG [worker-1]
+      payload=[ENMASCARADO]
+      paciente_id=[ENMASCARADO]
+      nombre=[ENMASCARADO]
+      dx=[ENMASCARADO]
+      valor=[ENMASCARADO]
+    Línea 21 — 2026-10-17 02:09:44 UTC DEBUG [worker-1]
+      payload=[ENMASCARADO]
+      paciente_id=[ENMASCARADO]
+      nombre=[ENMASCARADO]
+      dx=[ENMASCARADO]
+      valor=[ENMASCARADO]
   Campos sensibles detectados (solo conteos por etiqueta): dx: 2, nombre: 2, paciente_id: 2, payload: 2, valor: 5.
-    Eventos que los contienen: 5. Valores sin enmascarar en el anexo: 3 (no se reproducen).
+    Eventos que los contienen: 5.
+    Valores sin enmascarar en el anexo (no se reproducen): datos personales o clínicos: 0; importes: 3; otros: 0.
 
 3. ANEXO B — RENDIMIENTO DE BOTS
   Registros válidos: 35. Excluidos: 0.
@@ -76,6 +90,6 @@ Generado: 2026-12-19 18:21:22 (hora de Colombia, UTC-5)
   - El enmascaramiento cubre las etiquetas y patrones definidos en el código; no se garantiza que cubra formatos que no aparecen en el anexo.
 
 6. NOTA DE PRIVACIDAD
-  Este informe no incluye valores personales ni clínicos, líneas completas de logs,
-  identificadores de pacientes, diagnósticos, credenciales ni secretos. Los datos sensibles
-  solo se reportan como conteos por etiqueta.
+  El analizador está diseñado para copias autorizadas y previamente anonimizadas de los anexos.
+  Antes de procesarlas, revise también los identificadores técnicos de componentes, bots y colas.
+  La detección y el enmascaramiento se limitan a los formatos y patrones que reconoce el analizador.

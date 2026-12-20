@@ -46,6 +46,14 @@ UMBRAL_DLQ = 100                      # alerta solo si es ESTRICTAMENTE mayor
 DIAS_REFERENCIA = 3
 MAX_LINEAS_LISTADAS = 10
 MARCA_MASCARA = "[ENMASCARADO]"
+# Etiquetas que identifican DATOS DE PACIENTES (personales o clínicos).
+ETIQUETAS_PERSONALES = frozenset({
+    "paciente_id", "paciente", "nombre", "nombres", "apellido", "apellidos",
+    "dx", "diagnostico", "diagnóstico", "cedula", "cédula", "documento",
+    "telefono", "teléfono", "correo", "email", "direccion", "dirección"})
+ETIQUETAS_IMPORTE = frozenset({"valor", "monto"})
+MAX_LINEAS_PACIENTES = 200  # máximo de líneas enmascaradas que se muestran
+COMPONENTE_SEGURO = re.compile(r"[A-Za-z0-9_.\-]{1,40}")
 VALORES_YA_ENMASCARADOS = {"REDACTADO", "ENMASCARADO"}
 
 ARCHIVO_A = "anexo_a.log"
@@ -87,11 +95,11 @@ _ETIQUETAS = (
     r"documento|tel[eé]fono|correo|email|direcci[oó]n|valor|monto|payload"
 )
 PATRON_CAMPO = re.compile(
-    rf'(?P<campo>\b(?:{_ETIQUETAS})\b)(?P<sep>\s*[=:]\s*)'
-    r'(?P<valor>"[^"]*"|\[[^\]]*\]|\{[^}]*\}|\S+)',
+    rf'(?P<campo>\b(?:{_ETIQUETAS})\b)["\x27]?(?P<sep>\s*[=:]\s*)'
+    r'(?P<valor>"[^"]*"|\[[^\]]*\]|\{[^}]*\}|\x27[^\x27]*\x27|\S+)',
     re.IGNORECASE,
 )
-# Formato real en mensajes INFO: "valor [REDACTADO]" (etiqueta + espacio + cifra).
+# Formato real en mensajes INFO: "valor 987654321" (etiqueta + espacio + cifra).
 PATRON_VALOR_SUELTO = re.compile(
     r"(?P<campo>\b(?:valor|monto)\b)(?P<sep>\s+)(?P<valor>\$?\d[\d.,]*)",
     re.IGNORECASE,
@@ -104,19 +112,32 @@ def _ya_enmascarado(valor: str) -> bool:
     return limpio.upper() in VALORES_YA_ENMASCARADOS
 
 
+def _solapa(tramo: tuple, ocupados: list) -> bool:
+    return any(tramo[0] < o[1] and o[0] < tramo[1] for o in ocupados)
+
+
 def buscar_campos_sensibles(texto: str) -> list[tuple[str, bool]]:
     """Devuelve (etiqueta, ya_enmascarado) por cada dato sensible hallado.
 
-    Nunca devuelve el valor. Sirve para contar sin copiar datos.
+    Nunca devuelve el valor. Un mismo tramo de texto se cuenta una sola vez,
+    aunque lo reconozcan varios patrones (p. ej. correo=x@y.z).
     """
-    hallazgos: list[tuple[str, bool]] = []
-    for m in PATRON_CAMPO.finditer(texto):
-        hallazgos.append((m["campo"].lower(), _ya_enmascarado(m["valor"])))
-    for m in PATRON_VALOR_SUELTO.finditer(texto):
-        hallazgos.append((m["campo"].lower(), False))
-    for _ in PATRON_CORREO.finditer(texto):
-        hallazgos.append(("correo", False))
-    return hallazgos
+    hallazgos: list[tuple] = []  # (posición, etiqueta, ya_enmascarado)
+    ocupados: list[tuple] = []
+    for patron in (PATRON_CAMPO, PATRON_VALOR_SUELTO, PATRON_CORREO):
+        for m in patron.finditer(texto):
+            if _solapa(m.span(), ocupados):
+                continue
+            ocupados.append(m.span())
+            if patron is PATRON_CAMPO:
+                hallazgos.append((m.start(), m["campo"].lower(),
+                                  _ya_enmascarado(m["valor"])))
+            elif patron is PATRON_VALOR_SUELTO:
+                hallazgos.append((m.start(), m["campo"].lower(), False))
+            else:
+                hallazgos.append((m.start(), "correo", False))
+    hallazgos.sort(key=lambda h: h[0])  # orden de aparición en la línea
+    return [(etiqueta, ya) for _, etiqueta, ya in hallazgos]
 
 
 def enmascarar_datos(texto: str) -> str:
@@ -151,7 +172,22 @@ class EventoLog:
     componente: str
     momento_utc: Optional[datetime]
     problema: Optional[str]  # None, "fecha" o "zona"
-    sensibles: tuple = ()    # ((etiqueta, ya_enmascarado), ...)
+    sensibles: tuple = ()    # ((etiqueta, ya_enmascarado), ...) en orden
+    marca_tiempo: str = ""   # "AAAA-MM-DD HH:MM:SS": solo dígitos (regex)
+    zona: str = ""           # solo letras mayúsculas (regex)
+
+
+@dataclass(frozen=True)
+class LineaEnmascarada:
+    # Representación SEGURA de una línea con datos de pacientes.
+    # Solo contiene metadatos validados y los nombres de las etiquetas
+    # reconocidas. Los valores originales nunca se guardan.
+    linea: int
+    marca_tiempo: str
+    zona: str
+    nivel: str
+    componente: str
+    etiquetas: tuple
 
 
 @dataclass
@@ -172,11 +208,21 @@ class ResultadoLogs:
     primer_error_colombia: Optional[datetime] = None
     motivo_sin_primer_error: Optional[str] = None
     anotaciones: list = field(default_factory=list)
+    errores_sin_fecha: int = 0
     lineas_comentario: int = 0
     campos_sensibles: dict = field(default_factory=dict)
     eventos_con_sensibles: int = 0
     sensibles_sin_enmascarar: int = 0
+    personales_sin_enmascarar: int = 0
+    importes_sin_enmascarar: int = 0
+    lineas_pacientes: list = field(default_factory=list)
+    total_lineas_pacientes: int = 0
     advertencias: list = field(default_factory=list)
+
+
+def _componente_seguro(texto: str) -> str:
+    # El componente solo se muestra si tiene forma de identificador técnico.
+    return texto if COMPONENTE_SEGURO.fullmatch(texto) else "componente-no-mostrado"
 
 
 def parsear_linea_log(linea: str, numero: int = 0) -> Optional[EventoLog]:
@@ -202,10 +248,12 @@ def parsear_linea_log(linea: str, numero: int = 0) -> Optional[EventoLog]:
     return EventoLog(
         linea=numero,
         nivel=m["nivel"],
-        componente=m["componente"],
+        componente=_componente_seguro(m["componente"]),
         momento_utc=momento,
         problema=problema,
         sensibles=tuple(buscar_campos_sensibles(m["mensaje"])),
+        marca_tiempo=f"{m['fecha']} {m['hora']}",
+        zona=m["zona"],
     )
 
 
@@ -218,8 +266,11 @@ def _resolver_anotacion(numero: int, texto: str, fecha_ref: Optional[date],
     explicitos: Optional[int] = None
     m = PATRON_VENTANA.search(texto)
     if m and fecha_ref is not None:
-        inicio = datetime.combine(fecha_ref, time.fromisoformat(m.group(1)))
-        fin = datetime.combine(fecha_ref, time.fromisoformat(m.group(2)))
+        try:
+            inicio = datetime.combine(fecha_ref, time.fromisoformat(m.group(1)))
+            fin = datetime.combine(fecha_ref, time.fromisoformat(m.group(2)))
+        except ValueError:
+            return AnotacionRepeticion(numero, cantidad, None, None)
         if fin < inicio:
             fin += timedelta(days=1)
         ventana = (inicio, fin)
@@ -248,13 +299,20 @@ def _analizar_lineas_log(lineas: Iterable[str]) -> ResultadoLogs:
         if not linea:
             continue
         if buffer_anot is not None:  # continuación de una anotación
-            buffer_anot.append(linea)
-            if linea.endswith("]") or len(buffer_anot) >= MAX_LINEAS_ANOTACION:
-                anotacion_sin_cerrar |= not linea.endswith("]")
+            if PATRON_EVENTO.match(linea):
+                # Es un evento real: la anotación quedó sin cerrar.
+                anotacion_sin_cerrar = True
                 anotaciones_crudas.append(
                     (inicio_anot, " ".join(buffer_anot), fecha_anot))
-                buffer_anot = None
-            continue
+                buffer_anot = None  # y esta línea se procesa como evento
+            else:
+                buffer_anot.append(linea)
+                if linea.endswith("]") or len(buffer_anot) >= MAX_LINEAS_ANOTACION:
+                    anotacion_sin_cerrar |= not linea.endswith("]")
+                    anotaciones_crudas.append(
+                        (inicio_anot, " ".join(buffer_anot), fecha_anot))
+                    buffer_anot = None
+                continue
         if linea.startswith("#"):
             res.lineas_comentario += 1
             continue
@@ -283,7 +341,20 @@ def _analizar_lineas_log(lineas: Iterable[str]) -> ResultadoLogs:
             res.eventos_con_sensibles += 1
         for etiqueta, ya_enmascarado in evento.sensibles:
             res.campos_sensibles[etiqueta] = res.campos_sensibles.get(etiqueta, 0) + 1
-            res.sensibles_sin_enmascarar += 0 if ya_enmascarado else 1
+            if not ya_enmascarado:
+                res.sensibles_sin_enmascarar += 1
+                if etiqueta in ETIQUETAS_PERSONALES:
+                    res.personales_sin_enmascarar += 1
+                elif etiqueta in ETIQUETAS_IMPORTE:
+                    res.importes_sin_enmascarar += 1
+        etiquetas = tuple(e for e, _ in evento.sensibles)
+        if any(e in ETIQUETAS_PERSONALES for e in etiquetas):
+            res.total_lineas_pacientes += 1
+            if len(res.lineas_pacientes) < MAX_LINEAS_PACIENTES:
+                nivel_seguro = evento.nivel if evento.nivel in NIVELES else "NIVEL-NO-RECONOCIDO"
+                res.lineas_pacientes.append(LineaEnmascarada(
+                    n, evento.marca_tiempo, evento.zona, nivel_seguro,
+                    evento.componente, etiquetas))
 
         momento = evento.momento_utc
         if momento is not None:
@@ -305,6 +376,7 @@ def _analizar_lineas_log(lineas: Iterable[str]) -> ResultadoLogs:
 
     res.conteo_niveles = conteo
     res.total_eventos = sum(conteo.values()) + nivel_desconocido
+    res.errores_sin_fecha = errores_sin_fecha
     res.anotaciones = [_resolver_anotacion(n, t, f, momentos_error)
                        for n, t, f in anotaciones_crudas]
     _fijar_primer_error(res, primer_error, conteo["ERROR"], errores_sin_fecha)
@@ -372,6 +444,7 @@ def analizar_logs(ruta) -> ResultadoLogs:
 # --------------------------------------------------------------------------
 # Anexo B — Rendimiento de bots
 # --------------------------------------------------------------------------
+PATRON_NOMBRE_BOT = re.compile(r"[A-Za-z0-9_.\-]{1,64}")
 COLUMNAS_REQUERIDAS = ("bot", "fecha", "ejecuciones_esperadas", "ejecuciones_ok",
                        "ejecuciones_error", "tasa_exito", "duracion_promedio_min")
 
@@ -447,7 +520,7 @@ def _validar_fila(fila: dict) -> tuple:
     """Devuelve (RegistroBot | None, [nombres de campos inválidos])."""
     malos: list[str] = []
     bot = (fila.get("bot") or "").strip()
-    if not bot:
+    if not PATRON_NOMBRE_BOT.fullmatch(bot):
         malos.append("bot")
     try:
         fecha = datetime.strptime(fila.get("fecha", ""), "%Y-%m-%d").date()
@@ -462,6 +535,11 @@ def _validar_fila(fila: dict) -> tuple:
     texto_dur = fila.get("duracion_promedio_min", "")
     duracion = (Fraction(texto_dur)
                 if re.fullmatch(r"\d+(\.\d+)?", texto_dur or "") else None)
+    if duracion is not None:
+        try:
+            float(duracion)
+        except OverflowError:
+            duracion = None
     if duracion is None:
         malos.append("duracion_promedio_min")
     if malos:
@@ -522,7 +600,16 @@ def _analizar_bot(nombre: str, registros: list) -> ResultadoBot:
 
     for r in registros:
         if r.esperadas == 0:
+            if r.ok or r.error:
+                res.advertencias.append(
+                    f"{r.fecha}: hay ejecuciones registradas con 0 esperadas "
+                    "(registro inconsistente).")
             continue  # sin programación: no es fallo
+        if r.tasa_reportada is None:
+            res.advertencias.append(f"{r.fecha}: tasa_exito ausente o inválida.")
+        if r.ok + r.error < r.esperadas:
+            res.advertencias.append(
+                f"{r.fecha}: hay ejecuciones esperadas sin resultado registrado.")
         if r.ok < r.esperadas:
             res.dias_exito_inferior.append(
                 DiaExito(r.fecha, r.esperadas, r.ok, r.error,
@@ -549,6 +636,11 @@ def _analizar_lineas_rendimiento(lineas: Iterable[str]) -> ResultadoRendimiento:
     faltan = [c for c in COLUMNAS_REQUERIDAS if c not in encabezado]
     if faltan:
         res.error = "Faltan columnas requeridas: " + ", ".join(faltan) + "."
+        return res
+
+    repetidas = [c for c in COLUMNAS_REQUERIDAS if encabezado.count(c) > 1]
+    if repetidas:
+        res.error = "Columnas repetidas en el encabezado: " + ", ".join(repetidas) + "."
         return res
 
     por_bot: dict[str, list] = {}
@@ -599,6 +691,9 @@ def analizar_rendimiento(ruta) -> ResultadoRendimiento:
 # --------------------------------------------------------------------------
 # Anexo C — Colas RabbitMQ
 # --------------------------------------------------------------------------
+PATRON_NOMBRE_COLA = re.compile(r"[A-Za-z0-9_.\-]{1,100}")
+PATRON_EDAD = re.compile(
+    r"-|(?:\d+\s+(?:d[ií]as?|horas?|minutos?|segundos?)\s*)+", re.IGNORECASE)
 PATRON_SECCION = re.compile(r"^==\s*PARTE\s*(\d+)\b", re.IGNORECASE)
 PATRON_FILA_COLA = re.compile(
     r"^(?P<cola>\S+)\s+(?P<listos>\S+)\s+(?P<sin_confirmar>\S+)\s+"
@@ -644,22 +739,33 @@ def _dlq_sobre_umbral(colas: list) -> list:
     return [c for c in colas if c.es_dlq and c.listos > UMBRAL_DLQ]
 
 
+def _leer_corte(linea: str, numero: int, res: "ResultadoColas") -> None:
+    m = PATRON_CORTE.search(linea)
+    if m is None:
+        return
+    try:
+        res.corte_colombia = a_hora_colombia(
+            datetime.strptime(m.group(1), "%Y-%m-%d %H:%M"))
+    except ValueError:
+        res.advertencias.append(f"Línea {numero}: fecha de corte inválida; se ignora.")
+
+
 def _analizar_lineas_colas(lineas: Iterable[str]) -> ResultadoColas:
     res = ResultadoColas()
     colas: list[Cola] = []
     en_tabla = False
     encontro_seccion = False
+    en_cabecera = True  # antes de la primera sección "== PARTE n =="
     for n, cruda in enumerate(lineas, start=1):
         linea = cruda.strip()
-        corte = PATRON_CORTE.search(linea)
-        if corte and res.corte_colombia is None:
-            res.corte_colombia = a_hora_colombia(
-                datetime.strptime(corte.group(1), "%Y-%m-%d %H:%M"))
         seccion = PATRON_SECCION.match(linea)
         if seccion:
+            en_cabecera = False
             en_tabla = seccion.group(1) == "1"
             encontro_seccion |= en_tabla
             continue
+        if (en_cabecera or en_tabla) and res.corte_colombia is None:
+            _leer_corte(linea, n, res)
         if not en_tabla or not linea or linea.startswith("#"):
             continue
         fila = PATRON_FILA_COLA.match(linea)
@@ -668,6 +774,10 @@ def _analizar_lineas_colas(lineas: Iterable[str]) -> ResultadoColas:
             continue
         if fila["cola"].lower() == "cola":  # encabezado de la tabla
             continue
+        if not PATRON_NOMBRE_COLA.fullmatch(fila["cola"]):
+            res.advertencias.append(
+                f"Línea {n}: nombre de cola con formato no admitido; no se evaluó.")
+            continue
         listos, sin_conf, consum = (_entero_no_negativo(fila[k]) for k in
                                     ("listos", "sin_confirmar", "consumidores"))
         if None in (listos, sin_conf, consum):
@@ -675,8 +785,11 @@ def _analizar_lineas_colas(lineas: Iterable[str]) -> ResultadoColas:
                 f"Línea {n}: valores no numéricos en mensajes o consumidores; "
                 "la cola no se evaluó.")
             continue
+        edad = fila["edad"] or "-"
+        if not PATRON_EDAD.fullmatch(edad):
+            edad = "no interpretable"
         colas.append(Cola(fila["cola"], listos, sin_conf, consum,
-                          fila["edad"] or "-", es_cola_dlq(fila["cola"])))
+                          edad, es_cola_dlq(fila["cola"])))
 
     if not encontro_seccion:
         res.error = "No se encontró la tabla de colas (PARTE 1) en el archivo."
@@ -764,9 +877,30 @@ def _seccion_logs(res: ResultadoLogs) -> list:
         cambio = " — la fecha local es anterior a la UTC" \
             if res.primer_error_colombia.date() != utc.date() else ""
         lineas.append(f"    Equivale a {utc:%Y-%m-%d %H:%M:%S} UTC{cambio}.")
+        if res.errores_sin_fecha:
+            lineas.append(f"    Aviso: {res.errores_sin_fecha} evento(s) ERROR no tienen fecha "
+                          "interpretable; este es el primero con fecha válida.")
     else:
         lineas.append(f"    No determinado. {res.motivo_sin_primer_error}")
+    lineas += _lineas_pacientes(res)
     lineas += _lineas_privacidad_log(res)
+    return lineas
+
+
+def _lineas_pacientes(res: ResultadoLogs) -> list:
+    # Líneas con datos de pacientes, reconstruidas con marcas de enmascaramiento.
+    lineas = ["  Líneas con datos de pacientes (enmascaradas; los valores originales "
+              "no se conservan):"]
+    if not res.total_lineas_pacientes:
+        return lineas + ["    ninguna"]
+    for p in res.lineas_pacientes:
+        lineas.append(f"    Línea {p.linea} — {p.marca_tiempo} {p.zona} {p.nivel} "
+                      f"[{p.componente}]")
+        lineas += [f"      {etiqueta}={MARCA_MASCARA}" for etiqueta in p.etiquetas]
+    omitidas = res.total_lineas_pacientes - len(res.lineas_pacientes)
+    if omitidas > 0:
+        lineas.append(f"    … y {omitidas} línea(s) más no mostradas "
+                      f"(límite de {MAX_LINEAS_PACIENTES}).")
     return lineas
 
 
@@ -776,9 +910,11 @@ def _lineas_privacidad_log(res: ResultadoLogs) -> list:
     detalle = ", ".join(f"{k}: {v}" for k, v in sorted(res.campos_sensibles.items()))
     return [
         f"  Campos sensibles detectados (solo conteos por etiqueta): {detalle}.",
-        f"    Eventos que los contienen: {res.eventos_con_sensibles}. "
-        f"Valores sin enmascarar en el anexo: {res.sensibles_sin_enmascarar} "
-        "(no se reproducen).",
+        f"    Eventos que los contienen: {res.eventos_con_sensibles}.",
+        "    Valores sin enmascarar en el anexo (no se reproducen): "
+        f"datos personales o clínicos: {res.personales_sin_enmascarar}; "
+        f"importes: {res.importes_sin_enmascarar}; "
+        f"otros: {res.sensibles_sin_enmascarar - res.personales_sin_enmascarar - res.importes_sin_enmascarar}.",
     ]
 
 
@@ -793,8 +929,9 @@ def _seccion_bot(b: ResultadoBot) -> list:
     if b.variacion_pct is not None:
         marca = "INCREMENTO RELEVANTE (> 50 %)" if b.incremento_relevante \
             else "sin incremento relevante"
+        decimales = 4 if abs(b.variacion_pct - 50) < 0.005 else 2
         lineas.append(f"    Último día ({b.ultimo_dia}): {_num(b.duracion_ultimo_dia)} min "
-                      f"— variación {_num(b.variacion_pct, signo=True)} % — {marca}")
+                      f"— variación {_num(b.variacion_pct, decimales, signo=True)} % — {marca}")
     else:
         lineas.append(f"    Último día ({b.ultimo_dia}): {b.motivo_sin_variacion}")
     if b.dias_exito_inferior:
@@ -872,11 +1009,9 @@ def construir_informe(r: Resultados, ahora: Optional[datetime] = None) -> str:
         _seccion_rendimiento(r.rendimiento), [""], _seccion_colas(r.colas), [""],
         _seccion_limitaciones(r), [""],
         ["6. NOTA DE PRIVACIDAD",
-         "  Este informe no incluye valores personales ni clínicos, líneas "
-         "completas de logs,",
-         "  identificadores de pacientes, diagnósticos, credenciales ni secretos. "
-         "Los datos sensibles",
-         "  solo se reportan como conteos por etiqueta."],
+         "  El analizador está diseñado para copias autorizadas y previamente anonimizadas de los anexos.",
+         "  Antes de procesarlas, revise también los identificadores técnicos de componentes, bots y colas.",
+         "  La detección y el enmascaramiento se limitan a los formatos y patrones que reconoce el analizador."],
     ]
     return "\n".join(linea for bloque in partes for linea in bloque) + "\n"
 
@@ -891,6 +1026,22 @@ def generar_informe(resultados: Resultados, ruta_salida,
 # --------------------------------------------------------------------------
 # Programa principal
 # --------------------------------------------------------------------------
+def salida_coincide_con_entrada(salida, entradas) -> bool:
+    """True si 'salida' apunta a alguno de los anexos (misma ruta, enlace
+    simbólico o enlace duro)."""
+    salida = Path(salida)
+    destino = salida.resolve()
+    for entrada in map(Path, entradas):
+        if destino == entrada.resolve():
+            return True
+        try:
+            if salida.exists() and entrada.exists() and salida.samefile(entrada):
+                return True
+        except OSError:
+            return True  # ante la duda, no escribir
+    return False
+
+
 def _leer_argumentos(argv) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Analiza los anexos A, B y C.")
     p.add_argument("--anexos", default="anexos",
@@ -903,8 +1054,12 @@ def main(argv=None) -> int:
     """Devuelve 0 si todo se leyó, 1 si algún anexo falló, 2 si no se pudo escribir."""
     args = _leer_argumentos(argv)
     carpeta = Path(args.anexos)
-    resultados = analizar_anexos(carpeta / ARCHIVO_A, carpeta / ARCHIVO_B,
-                                 carpeta / ARCHIVO_C)
+    entradas = (carpeta / ARCHIVO_A, carpeta / ARCHIVO_B, carpeta / ARCHIVO_C)
+    if salida_coincide_con_entrada(args.salida, entradas):
+        print("ERROR: la ruta de salida coincide con un anexo de entrada; "
+              "no se escribió nada.", file=sys.stderr)
+        return 2
+    resultados = analizar_anexos(*entradas)
     try:
         generar_informe(resultados, args.salida)
     except OSError:
