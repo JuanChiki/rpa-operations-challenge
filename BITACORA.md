@@ -538,6 +538,89 @@
 
 **Estado:** F5 completada. Desarrollo finalizado y preparación de la entrega.
 
+## Registro 021 — Recuperación de sesiones y evidencias de IA
+
+**Fecha:** 20 de diciembre de 2026.
+
+**Fase:** F7.2.1 — Recuperación documental.
+
+**Herramientas utilizadas:** Codex, ChatGPT, Visual Studio Code y Git.
+
+**Problema identificado:** durante la auditoría general se comprobó que la carpeta ia/sesiones/ todavía no contenía los registros independientes de las conversaciones utilizadas durante el desarrollo.
+
+**Tarea delegada:** recuperación del historial original de Codex, organización cronológica por fases y preparación de copias anonimizadas en formato Markdown.
+
+**Trabajo propio:** recuperación y preparación de las conversaciones de ChatGPT utilizadas durante el desarrollo del reto.
+
+**Resultados reportados por Codex:**
+- Un hilo original de conversación recuperado.
+- 26 solicitudes del candidato y 26 respuestas finales.
+- 30 mensajes intermedios de progreso.
+- Ocho archivos Markdown generados, incluido el índice.
+- Nueve redacciones explícitas por privacidad.
+- Conservación de las instrucciones, errores, correcciones y decisiones originales.
+
+**Limitaciones:** no se localizó una sesión independiente de Codex correspondiente a F6. No se reconstruyeron ni inventaron conversaciones para cubrir esta ausencia.
+
+**Decisión propia:** conservar las conversaciones auténticas, declarar las modificaciones ortográficas y evitar la publicación de datos sensibles o contenido original de los anexos.
+
+**Estado:** recuperación documental completada, pendiente de auditoría definitiva de privacidad y autorización de incorporación a Git.
+
+## Registro 022 — Auditoría histórica y revisión de privacidad
+
+**Fecha:** 20 de diciembre de 2026.
+
+**Fase:** F7.2.2 — Auditoría definitiva de privacidad.
+
+**Herramientas utilizadas:** Codex, ChatGPT y Git.
+
+**Tarea delegada:** revisión de los entregables técnicos, sesiones de inteligencia artificial, historial de Git y posibles exposiciones de información sensible.
+
+**Resultados reportados:**
+- Nueve commits históricos examinados.
+- Ningún anexo identificado en el historial alcanzable.
+- 121 pruebas automatizadas satisfactorias.
+- Dieciséis archivos de evidencias de IA identificados.
+- Catorce archivos sin impedimentos de privacidad detectados.
+- Cuatro posibles coincidencias sensibles en dos conversaciones de ChatGPT.
+- Entregables técnicos conservados sin modificaciones.
+
+**Observaciones:** se identificaron metadatos personales de autoría, objetos locales no alcanzables y una diferencia entre las páginas declaradas y las páginas documentadas de las conversaciones de ChatGPT.
+
+**Decisión propia:** revisar los fragmentos señalados antes de incorporarlos a Git, conservar el historial original y evitar la distribución del directorio .git.
+
+**Limitaciones:** la ausencia de coincidencias detectadas no constituye una garantía absoluta de privacidad.
+
+**Estado:** auditoría histórica completada; publicación condicionada a la resolución de los hallazgos documentales y de privacidad.
+
+## Registro 023 — Cierre de privacidad y consolidación documental
+
+**Fecha:** 20 de diciembre de 2026.
+
+**Fase:** F7.2 — Cierre definitivo.
+
+**Herramientas utilizadas:** Codex, ChatGPT, Visual Studio Code y Git.
+
+**Trabajo propio:** revisión de los fragmentos señalados durante la auditoría, identificación de ejemplos ficticios, anonimización de rutas personales y corrección de la referencia al número de páginas del documento de conversaciones.
+
+**Tarea delegada:** verificación final de las correcciones de privacidad y consolidación de las evidencias autorizadas.
+
+**Resultados reportados:**
+- Cuatro hallazgos de privacidad resueltos.
+- Dieciséis archivos de evidencias de IA aprobados.
+- Nueve commits históricos examinados sin anexos identificados en el historial alcanzable.
+- 121 pruebas automatizadas satisfactorias.
+- Entregables técnicos conservados sin modificaciones.
+- Sin nuevos impedimentos de privacidad identificados en el material revisado.
+
+**Decisiones propias:** aceptar la visibilidad pública de mis metadatos de autoría de Git, conservar el historial original y publicar únicamente los materiales previamente revisados.
+
+**Limitaciones:** la auditoría no garantiza la detección absoluta de información sensible ni certifica la fidelidad literal de todas las transcripciones respecto de sus fuentes privadas.
+
+**Commit de evidencias:** [INSERTAR HASH REAL].
+
+**Estado:** revisión de privacidad completada y evidencias de inteligencia artificial consolidadas. Proyecto preparado para la publicación y entrega definitiva.
+
 ---
 
 ## Tres reglas
