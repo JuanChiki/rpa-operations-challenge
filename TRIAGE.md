@@ -7,6 +7,15 @@ En paralelo, solicito revisar el riesgo de privacidad y gestionar los rechazos d
 
 Tomo como base el [diagnóstico aprobado](DIAGNOSTICO.md). Las referencias A, B y C indican anexo anonimizado y líneas.
 El nivel contratado determina la prioridad por defecto (C, 70–71). Los anexos no especifican su equivalencia con P1, P2 y P3.
+Propongo esta equivalencia para el ejercicio. Los anexos no la acreditan como política contractual de DSI Factory. Solicitaría su confirmación a la Dirección de Operaciones de Producto.
+
+| Nivel contratado | Prioridad inicial propuesta |
+|---|---|
+| Elite | P1 |
+| Critical | P2 |
+| Standard | P3 |
+| Standby | P3 provisional, si existe un incidente |
+
 Para ordenar la atención considero también la interrupción efectiva, el impacto de negocio, el plazo disponible y las alternativas de recuperación.
 
 - **P1 — Crítica.** Interrupción de una operación esencial con riesgo grave y sin alternativa eficaz conocida.
@@ -66,10 +75,11 @@ Las copias no acreditan una filtración (A, 19 y 21). El riesgo justifica aviso 
 ### INC-03 — Autorizaciones
 
 La duración pasó de 22 minutos de media del 13 al 15 a 41 el domingo (+86,36 %). El lunes B indica 44 minutos (+100 %).
-Pese al 100 % de éxito reportado, hay 268 mensajes listos y hasta 72 minutos de espera. Pueden retrasarse las autorizaciones (B, 34–40; C, 14).
+Aunque Elite parte de P1, clasifico Autorizaciones como **P2**. B reporta un 100 % de éxito y C registra dos consumidores activos. No hay evidencia de interrupción total (B, 34–40; C, 14).
+La degradación del domingo y los 268 mensajes listos, con hasta 72 minutos de antigüedad, justifican atención urgente incluso sin contar el dato del lunes, cuyo corte se desconoce.
 
 - Pido al RPA Developer tiempos por etapa y volúmenes, y a Dirección comprobar si comparte recursos con radicación.
-- Subo a P1 si se detiene el servicio con impacto crítico o el atraso compromete una obligación inmediata.
+- Verifico con el Cliente A si los retrasos afectan la atención de pacientes. Subo a P1 ante un impacto crítico confirmado o inminente, incluso sin interrupción total, o si el atraso compromete una obligación inmediata.
 - Bajo a P3 si la duración se aproxima a la referencia y disminuyen sostenidamente el volumen pendiente y su antigüedad.
 
 ### INC-04 — Informes internos

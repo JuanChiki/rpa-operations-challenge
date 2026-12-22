@@ -42,10 +42,16 @@ A indica que el patrón se repitió el 18 y el 19, sin incluir los logs de esas 
 ## Causa raíz y consecuencias
 
 **Causa raíz operativa comprobada de la caída inicial.** El agotamiento de memoria del servidor provocó la terminación del proceso Python.
-El kernel documentó la acción 76 segundos después de la alerta del 99 % (A, 24–31). Se desconoce el origen del consumo excesivo. Una fuga de memoria sigue sin demostrarse.
+Con **confianza alta**, atribuyo la interrupción inicial al OOM. Tras mediciones del 91 %, 96 % y 99 %, el kernel terminó Python 76 segundos después de la última alerta. El worker reportó su caída en ese mismo segundo (A, 24–31).
+Solicitaría al RPA Developer el identificador del proceso del worker y a Dirección de Operaciones de Producto las trazas sincronizadas del servidor. Refutarían la atribución si mostraran que el proceso terminado era ajeno a la ejecución o que el worker ya había caído por otra causa.
+Se desconoce el origen del consumo excesivo. Una fuga de memoria sigue sin demostrarse.
 
 **Recuperación fallida.** Los timeouts de base de datos aparecen durante los reinicios. Transcurrieron 31 min 36 s entre la caída y el estado FAILED (A, 30–51).
 El extracto no demuestra que el OOM causara los timeouts ni que la base de datos estuviera caída.
+
+**Correspondencia entre A y B.** El 17 de octubre, desde el inicio a las 01:50:02 UTC hasta FAILED a las 03:02:50 UTC, transcurrieron 72 min 48 s, incluidos los reintentos (A, 9–51).
+Al redondear al minuto más cercano se obtienen los 73 min de la única ejecución fallida de radicación del 17 en B (línea 10). La coincidencia refuerza la posible correspondencia entre registros sin demostrar la zona horaria del tablero.
+Para confirmarla, pediría al responsable del tablero un identificador común, la definición de duración (incluidos reintentos y redondeo) y el criterio de agrupación por fecha.
 
 **Alcance.** El supervisor reportó 812 de 1.842 facturas radicadas (44,08 %). Quedaron 1.030 por diferencia (55,92 %).
 Falta verificar las 812 en el portal y conciliar individualmente el lote con los mensajes pendientes. El correo describe lo observado por el cliente (A, 50; C, 11 y 55–61).
