@@ -2,7 +2,8 @@
 
 ## Problema y justificación
 El bot de radicación EPS sufrió una terminación por agotamiento de memoria.
-Elegí este problema por su relación directa con el incidente P1 y el riesgo para el cierre de facturación.
+Elegí este riesgo porque el Anexo A permite identificar señales anteriores al OOM y cuantificar el margen disponible para investigar y escalar el incidente P1.\
+La Parte 4 ya detecta colas sin consumidores, pero una única captura no permite demostrar cuánto tiempo han permanecido en ese estado.
 
 ## Mejora implementada
 Amplié el analizador para detectar y clasificar las mediciones de memoria.
