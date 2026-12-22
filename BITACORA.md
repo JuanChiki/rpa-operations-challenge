@@ -621,32 +621,172 @@
 
 **Estado:** revisión de privacidad completada y evidencias de inteligencia artificial consolidadas. Proyecto preparado para la publicación y entrega definitiva.
 
+## Registro 024 — Evaluación de revisión externa previa a la entrega (F8.0)
+
+**Fecha:** 22/12/2026.
+
+**Herramientas utilizadas:** ChatGPT, Codex, Visual Studio Code y Git.
+
+**Contexto:** Antes de enviar la prueba técnica, solicité una revisión externa independiente del proyecto publicado. La revisión identificó oportunidades de mejora relacionadas principalmente con el criterio operativo, la comunicación y la interpretación de la evidencia.
+
+**Tarea delegada:** Solicité a Codex evaluar cada observación, contrastarla con los anexos anonimizados y los requisitos del ejercicio, identificar riesgos y proponer cambios mínimos sin modificar archivos.
+
+**Resultados:** Se evaluaron diez observaciones. Se confirmó que las correcciones podían limitarse a cinco documentos, sin necesidad de modificar el analizador ni las pruebas automatizadas.
+
+**Verificación:** Contrasté las recomendaciones de la revisión externa con el informe de Codex y el análisis de ChatGPT. Revisé especialmente la correlación temporal entre los anexos, la causa raíz operativa y las limitaciones de la alerta alternativa de colas.
+
+**Observaciones y desacuerdos:** No consideré adecuado afirmar que la coincidencia de duración demuestra la zona horaria del tablero, ni que la antigüedad de los mensajes demuestra una interrupción continua. Tampoco acepté garantizar la ausencia de facturas perdidas sin una conciliación previa.
+
+**Decisiones:** Conservar la mejora preventiva de memoria y fortalecer su justificación, mantener íntegro el registro del error inicial de privacidad, reforzar el diagnóstico, explicitar los criterios de priorización y mejorar las comunicaciones y las reglas de uso de IA.
+
+**Privacidad:** La evaluación utilizó exclusivamente los anexos anonimizados y autorizados. Se mantienen las restricciones establecidas en AGENTS.md.
+
+**Integridad:** Codex informó que no modificó archivos, pruebas, índice de Git ni historial durante la evaluación. No realizó commits ni push.
+
+**Estado:** F8.0 completada. F8.1 autorizada para realizar ajustes localizados en DIAGNOSTICO.md y TRIAGE.md.
+
+## Registro 025 — Fortalecimiento del diagnóstico y triage (F8.1)
+
+**Fecha:** 22/12/2026.
+
+**Herramientas utilizadas:** Codex, ChatGPT, Visual Studio Code, Python y Git.
+
+**Objetivo:** Incorporar las observaciones válidas de la revisión externa relacionadas con la causa raíz operativa, la correlación temporal entre los anexos y los criterios de priorización.
+
+**Tarea delegada:** Autoricé a Codex realizar modificaciones localizadas exclusivamente en DIAGNOSTICO.md y TRIAGE.md, conservando la evidencia y las limitaciones previamente documentadas.
+
+**Resultados:** Se reforzó la atribución de la interrupción inicial al OOM con un nivel de confianza alto y condiciones concretas de refutación. Se incorporó la coincidencia entre los 72 minutos y 48 segundos del Anexo A y los 73 minutos del Anexo B, sin asumir que esta demuestra la zona horaria del tablero.
+
+**Decisiones operativas:** Se estableció una equivalencia provisional entre los niveles contratados y las prioridades. Se justificó la clasificación P2 de Autorizaciones y se incorporó el escalamiento a P1 ante un impacto asistencial crítico confirmado o inminente, incluso si el servicio continúa funcionando.
+
+**Verificación:** Revisé los cambios presentados por Codex y contrasté las conclusiones con ChatGPT. Respondí correctamente las cinco preguntas de comprensión relacionadas con las decisiones adoptadas.
+
+**Validación técnica:** Codex ejecutó las 121 pruebas automatizadas con resultados satisfactorios en 0,020 segundos. También verificó las referencias, los cálculos, la coherencia documental y el formato mediante git diff --check.
+
+**Privacidad:** Se utilizaron exclusivamente las copias anonimizadas y autorizadas de los anexos.
+
+**Integridad:** Las modificaciones se limitaron a los dos documentos autorizados, con 19 inserciones y 3 eliminaciones. El analizador, las pruebas y los demás entregables permanecieron intactos.
+
+**Commit:** cd4b52d60f8e1551bdd72629754265a34b6c239b
+
+**Estado:** F8.1 completada y validada.
+
+## Registro 026 — Revisión de las comunicaciones operativas (F8.2)
+
+**Fecha:** 22/12/2026.
+
+**Herramientas utilizadas:** Codex, ChatGPT y Visual Studio Code.
+
+**Objetivo:** Mejorar las comunicaciones operativas a partir de las observaciones de la revisión externa, conservando la estructura y las decisiones previamente aprobadas.
+
+**Tarea delegada:** Solicité a Codex preparar propuestas de ajustes para las tres comunicaciones y su justificación, sin modificar archivos.
+
+**Resultados:** Se presentaron cuatro propuestas que cumplen los límites de 8, 8, 15 y 3 líneas establecidos para el ejercicio.
+
+**Verificación:** Revisé las propuestas y contrasté con ChatGPT la coherencia de las cifras, las decisiones operativas, los compromisos de comunicación y los límites de autorización.
+
+**Decisiones propias:** Aprobé comunicar los 1.030 mensajes pendientes sin equipararlos directamente a facturas, solicitar una decisión sobre la contingencia manual antes de las 11:30 y mantener la actualización de las 12:00 aunque existan decisiones pendientes.
+
+**Privacidad:** Codex identificó que no existía autorización expresa para publicar determinados identificadores técnicos. Decidí utilizar referencias anonimizadas en la comunicación interna del repositorio público.
+
+**Ajustes solicitados:** Precisar el momento de solicitud de la decisión sobre la contingencia y distinguir la información confirmada de las consultas que todavía no están acreditadas.
+
+**Integridad:** Codex informó que no modificó archivos, índice de Git ni historial durante la elaboración de las propuestas.
+
+**Estado:** F8.2 completada. F8.2.1 autorizada exclusivamente para modificar CLIENTE.md.
+
+## Registro 027 — Consolidación de las comunicaciones operativas (F8.2.1 y F8.2.2)
+
+**Fecha:** 22/12/2026.
+
+**Herramientas utilizadas:** Codex, ChatGPT, Visual Studio Code, Python y Git.
+
+**Objetivo:** Implementar y consolidar los ajustes aprobados para las comunicaciones internas y externas del ejercicio.
+
+**Tarea delegada:** Autoricé a Codex modificar exclusivamente CLIENTE.md, respetando las propuestas revisadas y los ajustes finales solicitados.
+
+**Resultados:** Se incorporaron referencias técnicas anonimizadas en la comunicación interna, se precisó la información sobre los 1.030 mensajes pendientes y se estableció un plazo operativo para solicitar una decisión sobre la contingencia manual.
+
+**Decisiones operativas:** Mantener la conciliación previa al reprocesamiento, solicitar una decisión antes de las 11:30, reiterar el escalamiento si continúa pendiente y conservar la actualización al cliente de las 12:00. La solicitud de descuento permanece bajo responsabilidad del personal autorizado.
+
+**Verificación:** Revisé las comunicaciones definitivas y los cambios presentados por Codex con apoyo de ChatGPT. Respondí correctamente las cinco preguntas de comprensión relacionadas con las decisiones adoptadas.
+
+**Validación técnica:** Codex comprobó los límites de 8, 8, 15 y 3 líneas, las referencias, las cifras y la coherencia documental. Las 121 pruebas automatizadas finalizaron satisfactoriamente en 0,021 segundos.
+
+**Privacidad:** Se utilizaron marcadores anonimizados para evitar publicar nuevos identificadores técnicos sin autorización expresa. Se mantuvieron las restricciones sobre información personal y clínica.
+
+**Integridad:** Durante la implementación se modificó exclusivamente CLIENTE.md. Las huellas de BITACORA.md y del índice de Git permanecieron intactas.
+
+**Commit:** baada0d4a8843961d7afe588b9e6ba4c593c5507
+
+**Estado:** F8.2 completada, validada y consolidada.
+
+## Registro 028 — Fortalecimiento de la justificación de la mejora preventiva (F8.3 y F8.3.1)
+
+**Fecha:** 22/12/2026.
+
+**Herramientas utilizadas:** Codex, ChatGPT, Visual Studio Code, Python y Git.
+
+**Objetivo:** Fortalecer la justificación de la mejora preventiva seleccionada en la Parte 5, considerando la alternativa propuesta durante la revisión externa.
+
+**Tarea delegada:** Autoricé a Codex modificar exclusivamente MEJORA.md, incorporando una comparación entre la detección del riesgo de memoria y la detección de colas sin consumidores.
+
+**Decisión propia:** Decidí conservar la mejora de memoria porque los anexos permiten identificar señales anteriores al OOM y cuantificar su anticipación. La captura de colas permite detectar mensajes pendientes sin consumidores, pero no demuestra cuánto tiempo ha persistido esa condición.
+
+**Resultados:** Se fortaleció la justificación sin modificar la implementación existente ni incorporar una segunda mejora. El documento conserva los cinco elementos solicitados y cumple el límite de 20 líneas.
+
+**Verificación:** Revisé el contenido definitivo y el diff presentado por Codex con apoyo de ChatGPT. Respondí correctamente las tres preguntas de comprensión sobre las limitaciones y el alcance de la mejora.
+
+**Validación técnica:** Codex recalculó las anticipaciones de 17 minutos y 6 segundos y 8 minutos y 34 segundos. Las 121 pruebas automatizadas finalizaron satisfactoriamente en 0,020 segundos.
+
+**Limitaciones:** La mejora continúa siendo retrospectiva. Su utilización en producción requiere integración con monitoreo en tiempo real, validación de los umbrales y procedimientos de respuesta autorizados. No garantiza que el incidente pudiera haberse evitado.
+
+**Privacidad:** Se utilizaron exclusivamente las copias anonimizadas y autorizadas de los anexos.
+
+**Integridad:** Se modificó únicamente MEJORA.md. Durante la implementación, las huellas de BITACORA.md y del índice de Git permanecieron intactas.
+
+**Commit:** 0aa921ff4bd7b5c3cf6f930322f8acf721bda572
+
+**Estado:** F8.3 completada, validada y consolidada.
+
+## Registro 029 — Cierre de la bitácora y responsabilidad operativa (F8.4)
+
+**Fecha:** 22/12/2026.
+
+**Herramientas utilizadas:** ChatGPT y Visual Studio Code.
+
+**Objetivo:** Fortalecer las reglas de uso responsable de inteligencia artificial y documentar las conclusiones de la revisión externa desde la perspectiva de la operación de sistemas clínicos en producción.
+
+**Tarea delegada:** Solicité apoyo a ChatGPT para revisar la redacción de las tres reglas y evaluar su correspondencia con las responsabilidades de un analista de operaciones.
+
+**Decisiones propias:** Conservé los registros históricos de la prueba, incluyendo los errores identificados durante el uso inicial de inteligencia artificial. Orienté las reglas hacia la protección de información clínica, los límites de autorización, la conciliación de transacciones y la verificación de las decisiones operativas.
+
+**Observación de integridad:** Durante la consolidación de F8.1.1 y F8.3.1 se detectaron cambios concurrentes en la huella SHA-256 de la bitácora cuyo origen no pudo determinarse en ese momento. El agente informó que no realizó escrituras sobre el archivo. Las verificaciones posteriores confirmaron que los registros históricos se conservaron íntegramente y que los commits incluyeron exclusivamente los archivos autorizados.
+
+**Reflexión sobre privacidad:** Reconozco que la anonimización posterior de los anexos y la separación de los archivos originales fueron medidas correctivas que redujeron el riesgo de nuevas exposiciones, pero no revierten el acceso inicial de las herramientas de inteligencia artificial a información que debía tratarse como sensible.
+
+En un entorno real de producción, ante una situación similar, detendría el procesamiento, informaría al responsable de seguridad o privacidad mediante los canales establecidos, documentaría el alcance conocido del incidente y seguiría el procedimiento autorizado de contención y evaluación. No asumiría que eliminar o anonimizar posteriormente los archivos resuelve por completo la exposición inicial.
+
+**Aprendizaje:** La inteligencia artificial puede facilitar el análisis y la documentación, pero sus respuestas requieren verificación independiente. Una conclusión técnicamente correcta no sustituye la autorización operativa ni garantiza que una intervención sea segura.
+
+**Verificación:** Revisé personalmente las reglas definitivas y comprobé que representan las decisiones que aplicaría durante la operación de sistemas de producción.
+
+**Integridad:** Se conservaron los registros anteriores y las evidencias históricas. No se modificaron el analizador, las pruebas ni los entregables técnicos consolidados.
+
+**Estado:** **Estado:** F8.4 completada y validada. Los hallazgos BIT-01 y BIT-02 fueron resueltos, se confirmó la integridad de los 29 registros y no se identificaron impedimentos documentales ni de privacidad para su consolidación.
+
 ---
 
-## Tres reglas
+## Tres reglas para mi uso de inteligencia artificial en sistemas de producción
 
-### 1. Lo que delego
+### 1. Qué delego
 
-Uso la inteligencia artificial como una herramienta de apoyo en mis proyectos. Me ayuda a encontrar errores, revisar código, plantear pruebas, explorar alternativas y organizar documentación.
+Utilizaría la inteligencia artificial como apoyo para analizar registros previamente anonimizados, identificar anomalías, contrastar hipótesis, preparar comunicaciones y evaluar posibles alternativas de recuperación. Su función sería ayudarme a comprender mejor los incidentes y tomar decisiones informadas, no sustituir mi criterio ni mi responsabilidad como operador.
 
-En un entorno de producción de clínicas, también delegaría tareas como el análisis de registros previamente anonimizados, la identificación de posibles causas de incidentes y la búsqueda de alternativas de solución.
+### 2. Qué nunca delego
 
-Para mí, la IA es una forma de complementar mi conocimiento y mejorar el modo en que trabajo, pero no de reemplazar mi criterio como desarrollador.
+No compartiría con agentes información identificable de pacientes, datos clínicos sensibles ni credenciales sin los controles y autorizaciones correspondientes. Tampoco delegaría decisiones que impliquen reiniciar servicios, modificar infraestructura, eliminar mensajes o reprocesar transacciones sin autorización. Antes de intervenir, tendría que comprender las consecuencias y comprobar que la acción no genere pérdidas, duplicidades ni afectaciones adicionales.
 
-### 2. Lo que no delego nunca
+### 3. Cómo verifico
 
-Hay responsabilidades que considero que deben seguir estando en mis manos, como la toma de decisiones importantes, la protección de la información sensible y la aprobación de los cambios realizados en un proyecto.
-
-Nunca permitiría que un agente de inteligencia artificial realizara intervenciones en sistemas de producción sin autorización, ni le proporcionaría datos sensibles de pacientes sin haberlos anonimizado previamente.
-
-Tampoco me gusta implementar código que no entiendo, porque considero fundamental poder explicar cómo funciona, modificarlo y solucionar los problemas que puedan surgir.
-
-### 3. De qué manera verifico
-
-No doy por hecho que todo lo que me dice la inteligencia artificial sea correcto. Siempre procuro verificar sus recomendaciones, comprender de dónde provienen los errores, realizar pruebas y revisar los cambios que propone antes de aceptarlos.
-
-Antes de actuar sobre un sistema en producción, comprobaría que la recomendación esté respaldada por evidencia, que no comprometa la seguridad de la información y que su ejecución no genere problemas adicionales en la operación de la clínica. También verificaría que exista la autorización correspondiente.
-
-Cuando algo no funciona como debería o contradice los resultados obtenidos anteriormente, lo reviso para corregirlo, descartarlo o buscar una solución adecuada.
-
-Mi objetivo no es que la inteligencia artificial piense por mí, sino que me ayude a aprender, mejorar y tomar decisiones más fundamentadas, sin perder mi autonomía como desarrollador.
+Contrastaría las respuestas de la inteligencia artificial con los registros originales, las métricas disponibles y los procedimientos autorizados. Verificaría las cifras, fechas, zonas horarias y conclusiones antes de actuar. Si fuera necesario recuperar o reprocesar una operación, comprobaría qué transacciones fueron completadas, cuáles siguen pendientes y cuáles requieren conciliación con el sistema de destino. Documentaría las verificaciones realizadas y, si no tuviera evidencia suficiente o la autorización necesaria, escalaría el incidente en lugar de actuar sobre una suposición.
