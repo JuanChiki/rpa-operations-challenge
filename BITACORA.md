@@ -773,7 +773,48 @@ En un entorno real de producción, ante una situación similar, detendría el pr
 
 **Integridad:** Se conservaron los registros anteriores y las evidencias históricas. No se modificaron el analizador, las pruebas ni los entregables técnicos consolidados.
 
-**Estado:** **Estado:** F8.4 completada y validada. Los hallazgos BIT-01 y BIT-02 fueron resueltos, se confirmó la integridad de los 29 registros y no se identificaron impedimentos documentales ni de privacidad para su consolidación.
+**Estado:** F8.4 completada y validada. Los hallazgos BIT-01 y BIT-02 fueron resueltos, se confirmó la integridad de los 29 registros y no se identificaron impedimentos documentales ni de privacidad para su consolidación.
+
+## Registro 030 — Revisión adicional y cierre de hallazgos
+
+**Fecha:** 22 de diciembre de 2026.
+
+**Fase:** F8.5 — Consolidación de evidencias y revisión final.
+
+**Herramientas utilizadas:** ChatGPT, Codex, Visual Studio Code y Git.
+
+**Objetivo:** Revisar los documentos y comprobar que el proyecto estuviera listo para su entrega.
+
+**Trabajo propio:** Hice algunos ajustes en el diagnóstico, la estrategia de triage y las comunicaciones. Añadí referencias que ayudan a revisar las operaciones pendientes, incluí escenarios de recuperación y preparé un resumen para que otro operador pueda entender rápidamente el estado del proyecto. También revisé los documentos y organicé las evidencias de las conversaciones con las herramientas de inteligencia artificial.
+
+**Uso de inteligencia artificial:** Utilicé ChatGPT y Codex para revisar el repositorio, buscar posibles errores, encontrar inconsistencias y revisar aspectos de privacidad y documentación. También le indiqué a Codex que realizara algunos cambios específicos en los documentos: anonimizar referencias de facturación, aclarar los cálculos teóricos de recuperación y dejar documentada una excepción de formato en las evidencias. El agente realizó estos cambios siguiendo las instrucciones y restricciones que establecí. Después revisé las modificaciones para comprobar que fueran correctas.
+
+**Hallazgos identificados:**
+
+- Encontré una referencia individual de facturación que debía anonimizarse.
+- Era necesario explicar mejor los supuestos utilizados en los cálculos de recuperación.
+- La conversación original de Codex contenía 32 líneas con espacios al final.
+- Faltaba dejar registrados los últimos cambios realizados.
+
+**Decisiones tomadas:** Decidí anonimizar las referencias de facturación sin perder la información necesaria para el análisis. También mantuve los cálculos de recuperación como escenarios teóricos, porque no hay información suficiente para asegurar que cada mensaje pendiente corresponda a una factura.
+
+En cuanto a las conversaciones con las herramientas de IA, preferí conservar su contenido original en lugar de hacer correcciones de formato que pudieran modificar los registros.
+
+**Aprendizaje:** Esta revisión me permitió entender que no basta con que un proyecto funcione. También hay que comprobar que las conclusiones estén respaldadas por datos, que no se exponga información innecesaria y que otra persona pueda entender las decisiones tomadas. Por eso, antes de entregar un proyecto, es importante revisar tanto la parte técnica como la documentación y las evidencias.
+
+**Estado:** Ajustes finales solicitados. Pendientes de validación y consolidación.
+
+## Mi forma de trabajar con herramientas de inteligencia artificial
+
+Como estudiante de Ingeniería Informática, he ido aprendiendo a utilizar herramientas de inteligencia artificial para apoyarme en proyectos que requieren bastante organización y trabajo técnico.
+
+Cuando trabajo con estas herramientas, primero intento explicarles bien qué quiero hacer, qué información deben tener en cuenta y cuáles son los límites del proyecto. También suelo dividir el trabajo en etapas más pequeñas, para poder revisar los resultados antes de continuar.
+
+Durante este reto trabajé de esa manera. Organicé las tareas por fases, establecí reglas para evitar cambios no autorizados, utilicé Git para llevar un control de las modificaciones y realicé revisiones de privacidad y pruebas para comprobar que los resultados funcionaran correctamente.
+
+Algo que he aprendido es que utilizar inteligencia artificial no significa aceptar todo lo que propone. Es necesario revisar el código, entender los cambios, detectar posibles errores y decidir si la solución realmente tiene sentido para el problema.
+
+Todavía tengo mucho por aprender, pero me interesa seguir mejorando en el uso de estas herramientas y, sobre todo, en mis propios conocimientos técnicos para poder aprovecharlas de forma responsable en proyectos reales.
 
 ---
 
