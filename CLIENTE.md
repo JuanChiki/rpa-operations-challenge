@@ -42,8 +42,10 @@ Registraré su solicitud y la trasladaré al responsable autorizado para que eva
 Les informaré tan pronto como reciba una respuesta.\
 A las 12:00 les enviaré una nueva actualización, incluso si continúa pendiente la decisión sobre la contingencia o la hora de recuperación.
 
-## 4. Justificación adicional de decisiones
+## 4. Justificación adicional de las decisiones
 
-Mi recomendación fue aplazar la radicación manual, aprovechar a los dos trabajadores para la conciliación, fijar un plazo de seguimiento y trasladar la solicitud de descuento al responsable autorizado.\
-Antes de redactar este mensaje, Dirección ya había confirmado que la memoria se ampliaría durante el día. Sin embargo, el escenario no acredita otras consultas ni confirma la hora de intervención.\
-La viabilidad de una contingencia que evite duplicados debe revisarse con el RPA Developer, el líder y Dirección. La solicitud de descuento debe quedar en manos del responsable autorizado, porque no tengo atribuciones comerciales confirmadas.
+**Decidí por mi cuenta:** Aplazar la radicación manual, asignar a los dos trabajadores a la conciliación y fijar el seguimiento a las 12:00.
+
+**Consulté:** Tuve en cuenta la confirmación de Dirección sobre la ampliación de memoria. No realicé otras consultas antes de redactar el mensaje.
+
+**Motivo:** Evitar registros duplicados era la prioridad. No autoricé la contingencia ni ofrecí descuentos porque esas decisiones estaban fuera de mis atribuciones.
