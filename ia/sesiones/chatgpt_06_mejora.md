@@ -73,7 +73,7 @@ antes de comenzar F5. y ya termine mis tareas
 
 ## ChatGPT — páginas 185–195
 
-¡Perfecto, Juan David! F4 queda oficialmente cerrada dentro de nuestra planificación. El commit de
+¡Perfecto, [NOMBRE_CANDIDATO]! F4 queda oficialmente cerrada dentro de nuestra planificación. El commit de
 consolidación contiene exclusivamente los cuatro archivos autorizados y conserva la separación entre tu
 desarrollo y las intervenciones de Codex.
 
@@ -478,7 +478,7 @@ Listo, mis tareas. Aquí está la respuesta de Codex.
 
 ## ChatGPT — páginas 195–203
 
-¡Listo, Juan David! Revisé la propuesta técnica de Codex y apruebo el diseño de F5.0. Podemos comenzar con la
+¡Listo, [NOMBRE_CANDIDATO]! Revisé la propuesta técnica de Codex y apruebo el diseño de F5.0. Podemos comenzar con la
 implementación de nuestra mejora preventiva.
 
 También completaste correctamente la evaluación de comprensión.
@@ -811,7 +811,7 @@ Ya hice mis tareas. Así quedaron los códigos nuevos.
 
 ## ChatGPT — páginas 203–213
 
-¡Muy bien, Juan David! Revisé los tres archivos que me compartiste y veo que no solamente completaste F5.1,
+¡Muy bien, [NOMBRE_CANDIDATO]! Revisé los tres archivos que me compartiste y veo que no solamente completaste F5.1,
 sino que también avanzaste en F5.2: ya implementaste la extracción, clasificación, cálculo de anticipaciones e
 integración de la mejora en el informe.
 
@@ -1270,7 +1270,7 @@ de 17:06 y 08:34. aparte aqui esta la repuesta de codex
 
 ## ChatGPT — páginas 215–221
 
-¡Excelente, Juan David! Ya estamos prácticamente en el cierre del desarrollo. Además, hiciste algo importante
+¡Excelente, [NOMBRE_CANDIDATO]! Ya estamos prácticamente en el cierre del desarrollo. Además, hiciste algo importante
 como programador: antes de modificar el código, reprodujiste los errores para comprobar que realmente
 existían.
 
@@ -1551,7 +1551,7 @@ Listo, mira la respuesta de Codex.
 
 ## ChatGPT — páginas 221–229
 
-¡Excelente, Juan David! La última revisión de Codex confirma que las cuatro correcciones funcionan
+¡Excelente, [NOMBRE_CANDIDATO]! La última revisión de Codex confirma que las cuatro correcciones funcionan
 correctamente, que conservaste todas las funcionalidades de F4 y que la mejora cumple con el alcance solicitado
 por DSI Factory.
 
@@ -1951,7 +1951,7 @@ Quedo a la espera de tu autorización para realizar el commit de F5.
 
 ## ChatGPT — páginas 232–239
 
-¡Excelente, Juan David! Hemos terminado el desarrollo del proyecto. Codex confirmó que los últimos errores
+¡Excelente, [NOMBRE_CANDIDATO]! Hemos terminado el desarrollo del proyecto. Codex confirmó que los últimos errores
 fueron corregidos, que no existen regresiones detectadas y que la mejora cumple con el alcance establecido.
 
 Ya no necesitamos modificar el código ni añadir más funcionalidades.
@@ -2240,7 +2240,7 @@ Esta será nuestra última fase. No será de programación, sino de control de c
 
      Preparado para F7 — Validación y entrega definitiva.
 
-Juan David, comenzamos este reto con un repositorio prácticamente vacío y terminamos con un analizador
+[NOMBRE_CANDIDATO], comenzamos este reto con un repositorio prácticamente vacío y terminamos con un analizador
 desarrollado por ti, 121 pruebas automatizadas, una mejora preventiva funcional y documentación de las
 decisiones operativas.
 

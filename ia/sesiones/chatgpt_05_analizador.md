@@ -8,7 +8,7 @@ Listo, ya hice mis tareas. Te quería preguntar: quiero desarrollar yo el progra
 
 ## ChatGPT — páginas 108–115
 
-¡Claro, Juan David! Me parece una muy buena decisión. De hecho, cambiaría nuestra metodología para toda la F4:
+¡Claro, [NOMBRE_CANDIDATO]! Me parece una muy buena decisión. De hecho, cambiaría nuestra metodología para toda la F4:
 tú serás el desarrollador principal y Codex será tu revisor de código. Yo te acompañaré como tutor.
 
 Esto también fortalecerá tu prueba técnica, porque podrás demostrar que sabes programar, utilizar herramientas
@@ -360,7 +360,7 @@ OK"
 
 ## ChatGPT — páginas 116–125
 
-¡Juan David, avanzaste muchísimo más de lo que habíamos planteado inicialmente! No solo implementaste la
+¡[NOMBRE_CANDIDATO], avanzaste muchísimo más de lo que habíamos planteado inicialmente! No solo implementaste la
 lectura y el conteo de los logs, sino que desarrollaste el analizador de los tres anexos, la generación del informe y
 una suite de 50 pruebas automatizadas.
 
@@ -775,7 +775,7 @@ Esta fue la evaluación de Codex y ya terminé mis tareas.
 
 ## ChatGPT — páginas 126–135
 
-Perfecto, Juan David. Ya revisé la evaluación completa de Codex y, dado que terminaste las cinco tareas
+Perfecto, [NOMBRE_CANDIDATO]. Ya revisé la evaluación completa de Codex y, dado que terminaste las cinco tareas
 anteriores, podemos comenzar la etapa de correcciones de F4.
 
 La revisión de Codex es más rigurosa que mi primera evaluación, especialmente porque pudo ejecutar pruebas
@@ -1154,7 +1154,7 @@ Explicación de Codex. Ya terminé mis tareas, continuemos.
 
 ## ChatGPT — páginas 135–140
 
-Perfecto, Juan David. Revisé la explicación de Codex y también completaste correctamente la evaluación de
+Perfecto, [NOMBRE_CANDIDATO]. Revisé la explicación de Codex y también completaste correctamente la evaluación de
 conocimientos: 5/5 respuestas correctas.
 
 Apruebo su propuesta técnica para H01, aunque añadiría una prueba adicional que considero importante.
@@ -2101,7 +2101,7 @@ Eso constituye una evidencia útil de por qué debemos verificar sus entregas.
 
 Por ahora, no hagas otro commit.
 
-Juan David, no quiero que terminemos persiguiendo una calificación perfecta de 100/100 otorgada por una IA.
+[NOMBRE_CANDIDATO], no quiero que terminemos persiguiendo una calificación perfecta de 100/100 otorgada por una IA.
 Nuestro objetivo es entregar un programa que cumpla el enunciado, sea seguro, funcione correctamente y que
 tú puedas defender y modificar durante la entrevista. Una vez resuelto el requisito de las líneas enmascaradas y
 las correcciones relevantes, pasaremos a F5.
@@ -2145,7 +2145,7 @@ termine exponiendo información. y esta es la version final que termine
 
 ## ChatGPT — páginas 159–166
 
-¡Muy bien, Juan David! No hay problema con que hayas realizado los cambios antes de enviarle las instrucciones
+¡Muy bien, [NOMBRE_CANDIDATO]! No hay problema con que hayas realizado los cambios antes de enviarle las instrucciones
 F4.2 a Codex. De hecho, esto demuestra que estás tomando la iniciativa como desarrollador principal.
 
 Revisaré esta versión como candidata definitiva de F4. Ya no necesitamos pedirle a Codex que proponga la
@@ -2437,7 +2437,7 @@ añade este nuevo registro.
 
      Estimación orientativa del avance.
 
-Juan David, estoy satisfecho con la evolución del programa, especialmente porque decidiste asumir
+[NOMBRE_CANDIDATO], estoy satisfecho con la evolución del programa, especialmente porque decidiste asumir
 personalmente su desarrollo. Has pasado de una implementación funcional a una herramienta con pruebas de
 regresión, protección de archivos, validaciones y tratamiento explícito de información sensible.
 
@@ -2453,7 +2453,7 @@ Listo, todas mis tareas realizadas. Aquí está la respuesta de Codex. Aparte, a
 
 ## ChatGPT — páginas 167–173
 
-¡Excelente, Juan David! Ya tenemos la aprobación técnica de Codex y de ChatGPT. Además, al incorporar los
+¡Excelente, [NOMBRE_CANDIDATO]! Ya tenemos la aprobación técnica de Codex y de ChatGPT. Además, al incorporar los
 registros 011 y 012 a la bitácora, queda documentada la evolución de tu implementación y las decisiones que
 tomaste personalmente.
 
@@ -2803,7 +2803,7 @@ Quedo a la espera de tu autorización para realizar el commit definitivo.
 
 ## ChatGPT — páginas 176–183
 
-¡Listo, Juan David! Con esta última respuesta de Codex, apruebo definitivamente F4. Ya no quedan correcciones
+¡Listo, [NOMBRE_CANDIDATO]! Con esta última respuesta de Codex, apruebo definitivamente F4. Ya no quedan correcciones
 bloqueantes y podemos autorizar los commits para pasar a F5.
 
 La diferencia de reproducibilidad quedó resuelta, las limitaciones de privacidad están documentadas y los

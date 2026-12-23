@@ -293,7 +293,7 @@ Ya lo hice, ya revisé y no veo más información de usuarios. Ya actualicé la 
 
 ## ChatGPT — páginas 34–45
 
-Juan David, he revisado el informe completo de Codex y lo he contrastado con los anexos originales del reto. El
+[NOMBRE_CANDIDATO], he revisado el informe completo de Codex y lo he contrastado con los anexos originales del reto. El
 análisis es bastante sólido. Incluso encontró inconsistencias adicionales que no habíamos identificado
 inicialmente.
 
@@ -839,7 +839,7 @@ comid de bitacora con el Registro 002
 
 ## ChatGPT — páginas 48–54
 
-¡Muy bien, Juan David! He revisado las 108 líneas de DIAGNOSTICO.md , además de la respuesta de Codex. El
+¡Muy bien, [NOMBRE_CANDIDATO]! He revisado las 108 líneas de DIAGNOSTICO.md , además de la respuesta de Codex. El
 documento es considerablemente mejor que el informe preliminar: es conciso, presenta evidencia verificable y
 distingue correctamente los hechos de las hipótesis.
 

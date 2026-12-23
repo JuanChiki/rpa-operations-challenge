@@ -86,7 +86,7 @@ Espero tu autorización antes de iniciar la validación general del repositorio.
 
 ## ChatGPT — páginas 241–249
 
-¡Excelente, Juan David! F5 queda oficialmente cerrada dentro de nuestra planificación. El commit contiene
+¡Excelente, [NOMBRE_CANDIDATO]! F5 queda oficialmente cerrada dentro de nuestra planificación. El commit contiene
 exclusivamente los cuatro archivos autorizados y las 121 pruebas automatizadas continúan funcionando
 correctamente.
 

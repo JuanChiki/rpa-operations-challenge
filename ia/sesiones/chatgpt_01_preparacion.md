@@ -10,7 +10,7 @@ Ayúdame a realizar esto. Primero explícame qué tengo que hacer. Es para una o
 
 ## ChatGPT — páginas 1–11
 
-¡Claro, Juan David! He leído el reto técnico completo. La oferta es para RPA Operations Analyst en DSI Factory, y
+¡Claro, [NOMBRE_CANDIDATO]! He leído el reto técnico completo. La oferta es para RPA Operations Analyst en DSI Factory, y
 la prueba combina programación, análisis de incidentes, resolución de problemas, atención al cliente y manejo
 de inteligencia artificial.
 
@@ -409,7 +409,7 @@ Ya hice los archivos y ya puse a Codex en Visual Studio. Dime cómo comienzo y q
 
 ## ChatGPT — páginas 11–18
 
-Perfecto, Juan David. Vamos a trabajar como si fuéramos un equipo de desarrollo profesional, porque
+Perfecto, [NOMBRE_CANDIDATO]. Vamos a trabajar como si fuéramos un equipo de desarrollo profesional, porque
 precisamente eso es lo que quiere evaluar la empresa.
 
 Vamos a dividir las responsabilidades de esta manera:
@@ -714,7 +714,7 @@ Listo, ya hice todo. Lo único que me falta es hacer el commit de F0.
 
 ## ChatGPT — páginas 18–20
 
-¡Excelente, Juan David! Entonces estamos a punto de cerrar la F0 — Preparación del entorno. Vamos a realizar el
+¡Excelente, [NOMBRE_CANDIDATO]! Entonces estamos a punto de cerrar la F0 — Preparación del entorno. Vamos a realizar el
 primer commit nosotros mismos, sin delegárselo a Codex.
 
 1. Revisar los archivos
@@ -819,7 +819,7 @@ no hay nada agregado al commit pero hay archivos sin seguimiento presentes
 
 ## ChatGPT — páginas 20–27
 
-¡Muy bien, Juan David! El primer commit se realizó correctamente.
+¡Muy bien, [NOMBRE_CANDIDATO]! El primer commit se realizó correctamente.
 
        F0 — Completada
        Preparación del entorno

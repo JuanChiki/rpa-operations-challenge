@@ -27,7 +27,7 @@ esta es la repuesta de codex
 
 ## ChatGPT — páginas 249–256
 
-¡Excelente, Juan David! La auditoría general confirma que las cinco partes del reto están terminadas, que la
+¡Excelente, [NOMBRE_CANDIDATO]! La auditoría general confirma que las cinco partes del reto están terminadas, que la
 bitácora quedó correctamente registrada en Git y que el proyecto funciona siguiendo las instrucciones del
 README.
 

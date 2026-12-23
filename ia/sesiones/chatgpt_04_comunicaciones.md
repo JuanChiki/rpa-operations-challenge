@@ -8,7 +8,7 @@ Listo, ya completé mis tareas. Continuemos.
 
 ## ChatGPT — páginas 80–87
 
-¡Perfecto, Juan David! Damos por cerrada la F2 según tu confirmación. También superaste la evaluación de F3 con
+¡Perfecto, [NOMBRE_CANDIDATO]! Damos por cerrada la F2 según tu confirmación. También superaste la evaluación de F3 con
 5 de 5 respuestas correctas.
 
 Ahora comenzaremos formalmente la F3 — Comunicación con el cliente. Una vez terminada, podremos
@@ -530,7 +530,7 @@ confirmadas."
 
 ## ChatGPT — páginas 92–99
 
-Juan David, me parece muy positivo que hayas elaborado tu propia versión a partir de la propuesta de Codex.
+[NOMBRE_CANDIDATO], me parece muy positivo que hayas elaborado tu propia versión a partir de la propuesta de Codex.
 Precisamente esto es lo que debemos demostrar en la bitácora: que utilizaste la IA como herramienta de apoyo,
 pero que también tienes criterio propio, comprendes las decisiones y eres capaz de mejorar sus resultados.
 
@@ -871,7 +871,7 @@ F3 queda pendiente de tu revisión y autorización para el commit.
 
 ## ChatGPT — páginas 100–108
 
-¡Excelente, Juan David! Revisé el contenido de CLIENTE.md y el reporte de Codex. La F3 queda aprobada y no
+¡Excelente, [NOMBRE_CANDIDATO]! Revisé el contenido de CLIENTE.md y el reporte de Codex. La F3 queda aprobada y no
 requiere otra ronda de correcciones.
 
 Esta fase tiene un valor especial para tu prueba técnica porque incluye una aportación importante de tu propia

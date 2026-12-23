@@ -8,7 +8,7 @@ Listo, ya completé mis tareas. Podemos continuar.
 
 ## ChatGPT — páginas 54–63
 
-¡Perfecto, Juan David! Damos por cerrada la F1 según tu confirmación y comenzamos la F2 — Triage y decisión
+¡Perfecto, [NOMBRE_CANDIDATO]! Damos por cerrada la F1 según tu confirmación y comenzamos la F2 — Triage y decisión
 operativa.
 
 En esta fase quiero que participes más activamente en las decisiones. La empresa no solo quiere comprobar tus
@@ -376,7 +376,7 @@ Esta es la propuesta de Codex y ya hice el resto de mis tareas.
 
 ## ChatGPT — páginas 63–69
 
-¡Excelente, Juan David! Revisé la propuesta de Codex para la F2 y también comprobé que respondiste
+¡Excelente, [NOMBRE_CANDIDATO]! Revisé la propuesta de Codex para la F2 y también comprobé que respondiste
 correctamente las cinco preguntas de criterio operativo.
 
 Apruebo la propuesta de triage con algunos ajustes menores. Codex está respetando los límites de
@@ -758,7 +758,7 @@ de realizar el commit o comenzar F3.
 
 ## ChatGPT — páginas 72–80
 
-¡Muy bien, Juan David! He revisado el contenido completo de TRIAGE.md y el reporte de Codex.
+¡Muy bien, [NOMBRE_CANDIDATO]! He revisado el contenido completo de TRIAGE.md y el reporte de Codex.
 
 Apruebo el documento definitivo de F2. No considero necesario solicitar otra ronda de correcciones. Podemos
 realizar el segundo commit del agente, actualizar la bitácora y comenzar la F3.
