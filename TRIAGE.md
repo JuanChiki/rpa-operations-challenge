@@ -1,13 +1,21 @@
 # Triage y decisión operativa — lunes 19 de octubre de 2026
 
+## Resumen para el relevo
+
+- **Primero:** mantener INC-01 de radicación EPS en P1; hay 1.030 mensajes listos, ningún consumidor y riesgo para el cierre del miércoles 21.
+- **Antes de reprocesar:** contrastar las 812 radicaciones reportadas, `[ULTIMA_FACTURA_CONFIRMADA]`, el portal y los identificadores de la cola; no asumir que la coincidencia de cantidades prueba el contenido del lote.
+- **En paralelo:** revisar SEG-01 por los campos sensibles en DEBUG y contactar a Cliente B por los rechazos de NIT acumulados desde el 15 de octubre.
+- **Decisión requerida:** Dirección debe definir la intervención de memoria y la investigación de conectividad; la ampliación no confirma por sí sola la recuperación.
+- **Comunicación:** actualizar a Cliente A a las 09:00 y a Cliente B a las 08:30; son horas propuestas de seguimiento, no estimaciones de solución.
+
 ## Alcance y criterios de priorización
 
 A las 07:30 de Colombia (UTC−5) doy prioridad a recuperar la radicación del Cliente A sin duplicar transacciones.
 En paralelo, solicito revisar el riesgo de privacidad y gestionar los rechazos de facturación del Cliente B.
 
-Tomo como base el [diagnóstico aprobado](DIAGNOSTICO.md). Las referencias A, B y C indican anexo anonimizado y líneas.
+Este triage parte del [diagnóstico aprobado](DIAGNOSTICO.md). Las referencias A, B y C señalan el anexo anonimizado y las líneas correspondientes.
 El nivel contratado determina la prioridad por defecto (C, 70–71). Los anexos no especifican su equivalencia con P1, P2 y P3.
-Propongo esta equivalencia para el ejercicio. Los anexos no la acreditan como política contractual de DSI Factory. Solicitaría su confirmación a la Dirección de Operaciones de Producto.
+Para este ejercicio propongo la siguiente equivalencia. Los anexos no demuestran que sea una política contractual de DSI Factory, por lo que pediría confirmación a la Dirección de Operaciones de Producto.
 
 | Nivel contratado | Prioridad inicial propuesta |
 |---|---|
@@ -46,18 +54,23 @@ El orden indica dónde concentro mi atención. Inicio SEG-01 en paralelo al P1 s
 
 El agotamiento de memoria del servidor provocó la terminación de Python. Se desconoce el origen del consumo excesivo.
 Los timeouts de base de datos aparecieron durante la recuperación. Su causa sigue abierta (A, 24–51).
-A las 07:20 había 1.030 mensajes listos, cero consumidores y 57 horas de antigüedad máxima (C, 11).
+A las 07:20 había 1.030 mensajes listos, cero consumidores y 57 horas de antigüedad máxima (C, 11). La cantidad coincide con la diferencia entre 1.842 recibidas y 812 reportadas como radicadas, pero falta validar los identificadores. El log señala `[ULTIMA_FACTURA_CONFIRMADA]` como última factura confirmada antes de la caída (A, 31); sirve como punto de partida para conciliar, no como prueba del orden de proceso.
+El tablero también registra fallos de radicación el 18 y el 19. La nota del log menciona el mismo patrón, pero no aporta esos registros; hay que confirmar si entraron facturas nuevas o si existen pendientes en otro destino (A, nota final; B, 11–12).
 El cliente advierte que perder el cierre del miércoles 21 podría desplazar la cartera un mes (C, 48–61).
 
 - Escalo al RPA Developer por ticket y a Dirección de Operaciones de Producto por capacidad y conectividad.
 - Mantengo P1 mientras persista el bloqueo o peligre el cierre. Si crece el alcance, intensifico el escalamiento.
 - Bajo a P2 solo con procesamiento estable, conciliación suficiente y una previsión sustentada de recuperar el atraso a tiempo.
 
+Como referencia de capacidad, 1.030 mensajes tomarían unos 27 minutos a 38 facturas/min o 94 minutos a 11 facturas/min, si el ritmo se mantuviera sin interrupciones. Son cálculos teóricos: el rendimiento cayó durante la ejecución y no incluyen conciliación, excepciones ni nuevas fallas. No los comunicaría como ETA ni promesa al cliente.
+
 ### INC-02 — Facturación electrónica
 
-El resumen atribuye 3.200 mensajes rechazados a una discrepancia de NIT. La muestra cubre diez mensajes.
-La cola principal conserva dos consumidores. Hay riesgo de retrasar la facturación, sin evidencia de bloqueo total ni de un cierre comprometido (C, 12–13 y 19–35).
-Por eso atiendo primero radicación, aunque aquí haya más mensajes.
+El resumen atribuye 3.200 mensajes rechazados a una discrepancia de NIT. La muestra cubre diez mensajes. Los registros abarcan del 15 al 19 de octubre; la cola principal conserva 14 mensajes listos y dos consumidores (C, 12–13 y 19–35).
+Hay riesgo de retrasar la facturación, sin evidencia de bloqueo total ni de un cierre comprometido. Por eso priorizo la radicación, aunque facturación tenga más mensajes acumulados.
+
+- A las **08:30** informo a Cliente B, por el canal autorizado: «Identificamos rechazos persistentes en la facturación electrónica desde el 15 de octubre. El resumen de la cola registra 3.200 mensajes con el código de validación de NIT del prestador. Estamos contrastando el dato registrado ante la EPS con la información enviada. Les pedimos validar el NIT por el canal autorizado y no reenviar las facturas rechazadas hasta confirmar la corrección y el procedimiento. Les enviaremos otra actualización a las 10:00, aunque la revisión siga en curso».
+- Registro si el mensaje fue enviado o quedó pendiente por falta de autorización o contacto. La actualización de las 10:00 es un compromiso de comunicación, no de resolución.
 
 - Solicito al RPA Developer revisar la transformación y al Cliente B validar el registro ante la EPS por el canal autorizado.
 - Subo a P1 ante bloqueo generalizado o riesgo crítico para un cierre sin alternativa.
@@ -99,7 +112,7 @@ Mantengo el monitoreo ordinario. Reevaluaría ante una ejecución programada omi
 
 ## Plan de actuación de 07:30 a 09:30
 
-Como analista coordino el seguimiento. Registro horas, fuentes, solicitudes, respuestas y decisiones sin incluir datos sensibles.
+Como analista, coordino el seguimiento y registro horas, fuentes, solicitudes, respuestas y decisiones. No incluyo datos sensibles.
 Si carezco de acceso de lectura, solicito la verificación al responsable y dejo constancia del bloqueo.
 
 | Hora | Acción y responsable | Evidencia y resultado esperado | Dependencia |
@@ -111,6 +124,7 @@ Si carezco de acceso de lectura, solicito la verificación al responsable y dejo
 | **08:00** | Informo al Cliente A o traslado el mensaje al interlocutor autorizado. Solicito confirmaciones del portal. | Registro envío o entrega pendiente y próxima actualización a las 09:00. | Canal oficial y atribución para comunicar. |
 | 08:00–08:15 | Registro INC-02 y solicito contraste de datos al Developer y al Cliente B. | Rechazos y alcance documentados, validación solicitada. | Contacto autorizado. Sin reintentar mensajes. |
 | 08:15–08:30 | Reviso la respuesta de Dirección. Si falta, reitero y comunico el bloqueo al líder. Inicio la conciliación con lo disponible. | Decisión recibida o pendiente, transacciones confirmadas y casos inciertos separados. | Evidencia del portal y del lote. |
+| **08:30** | Envío la actualización a Cliente B sobre los rechazos de NIT y solicito validar el dato por el canal autorizado. | Mensaje registrado y próxima actualización fijada para las 10:00, sin prometer solución. | Contacto y atribución autorizados. Si no están disponibles, dejo constancia del envío pendiente. |
 | 08:30–08:45 | Registro INC-03 e INC-04, solicito métricas y revisión de plantilla. Verifico recepción de SEG-01. | Responsables contactados y evolución documentada. | Investigación paralela sin interrumpir el seguimiento del P1. |
 | 08:45–09:00 | Contrasto memoria, conectividad, procesamiento y cola con el corte inicial. | Estado verificable para el cliente, incluso si persiste el bloqueo. | Si hubo intervención autorizada, solicito resultados posteriores. |
 | **09:00** | Actualizo al Cliente A sobre avance, pendientes y siguiente revisión. | Comunicación registrada aun si el servicio sigue detenido. | Mismo canal y autorización de las 08:00. |
@@ -122,8 +136,9 @@ Si faltan datos, solicito identificar la comprobación pendiente y proponer la h
 Pido investigar en paralelo la conectividad con la base de datos, las conexiones disponibles y los timeouts durante los reinicios.
 Una ampliación podría mitigar la presión de memoria, pero queda pendiente explicar el consumo y comprobar la recuperación.
 
-**Comunicación de las 08:00.** Reconozco el riesgo para el cierre, explico la interrupción y los escalamientos realizados.
-Distingo las cifras del bot de las confirmaciones del portal. Las **09:00** son la hora de actualización, sin promesa de recuperación.
+**Comunicación de las 08:00 a Cliente A.** Reconozco el riesgo para el cierre, explico la interrupción y los escalamientos realizados. Distingo las cifras del bot de las confirmaciones del portal. Las **09:00** son la hora de actualización, sin promesa de recuperación.
+
+**Comunicación de las 08:30 a Cliente B.** Informo que los rechazos aparecen desde el 15 y que el resumen de la DLQ clasifica 3.200 mensajes con error de NIT. Solicito validar el dato por el canal autorizado y no reenviar facturas hasta confirmar la corrección y el procedimiento. La próxima actualización se fija para las **10:00**, aunque no haya solución. Si no tengo atribución para contactar al cliente, preparo el texto para el interlocutor autorizado y registro el pendiente.
 
 ## Acciones que evitaría y justificación
 
